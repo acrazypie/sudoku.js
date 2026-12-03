@@ -154,6 +154,44 @@ describe("generate", () => {
     });
 });
 
+describe("seeded generation", () => {
+    test("the same seed gives the same puzzle", () => {
+        assert.equal(
+            sudoku.generate("expert", true, 42),
+            sudoku.generate("expert", true, 42)
+        );
+    });
+
+    test("string seeds are deterministic", () => {
+        assert.equal(
+            sudoku.generate("medium", true, "daily-2026-12-03"),
+            sudoku.generate("medium", true, "daily-2026-12-03")
+        );
+    });
+
+    test("different seeds give different puzzles", () => {
+        const puzzles = new Set(
+            [1, 2, 3, 4, 5].map((seed) => sudoku.generate("medium", true, seed))
+        );
+        assert.equal(puzzles.size, 5);
+    });
+
+    test("seeded puzzles are still valid and unique", () => {
+        const puzzle = sudoku.generate("master", true, 7);
+        assert.equal(sudoku.validate_board(puzzle), true);
+        assert.equal(sudoku.is_unique(puzzle), true);
+    });
+
+    test("unseeded generation is still random", () => {
+        assert.notEqual(sudoku.generate("easy"), sudoku.generate("easy"));
+    });
+
+    test("rejects seeds that are not numbers or strings", () => {
+        assert.throws(() => sudoku.generate("easy", true, {}), TypeError);
+        assert.throws(() => sudoku.generate("easy", true, NaN), TypeError);
+    });
+});
+
 describe("conversions", () => {
     test("grid round-trip", () => {
         const grid = sudoku.board_string_to_grid(PUZZLE);
