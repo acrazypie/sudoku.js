@@ -5,6 +5,12 @@ This project adheres to *semantic versioning*.
 
 ------------------------------------------------------------------------
 
+## Unreleased
+
+### Added
+
+-   Optional `seed` argument for `generate()`: the same seed, difficulty and `unique` flag give the same puzzle
+
 ## 2.0.0
 
 ### Added

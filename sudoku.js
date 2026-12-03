@@ -90,12 +90,35 @@
         return "box " + (n - 17);
     }
 
-    function shuffle(arr) {
+    function shuffle(arr, rng = Math.random) {
         for (let i = arr.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(rng() * (i + 1));
             [arr[i], arr[j]] = [arr[j], arr[i]];
         }
         return arr;
+    }
+
+    // 32-bit FNV-1a hash of a string, used to turn text seeds into numbers
+    function hashString(str) {
+        let h = 0x811c9dc5;
+        for (const ch of str) {
+            h ^= ch.codePointAt(0);
+            h = Math.imul(h, 0x01000193);
+        }
+        return h >>> 0;
+    }
+
+    // Seeded pseudo-random generator (mulberry32). Returns a function that
+    // yields floats in [0, 1), the same sequence for the same seed.
+    function createRng(seed) {
+        let state = typeof seed === "string" ? hashString(seed) : seed >>> 0;
+        return function () {
+            state = (state + 0x6d2b79f5) >>> 0;
+            let t = state;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
     }
 
     function popcount(mask) {
@@ -144,9 +167,10 @@
 
     // Depth-first search over a copy of `values`.
     // Always branches on the empty cell with the fewest candidates.
-    // Stops once `limit` solutions were found.
+    // Stops once `limit` solutions were found. If `rng` is given, candidate
+    // digits are tried in a random order drawn from it.
     // Returns { count, solution } where solution is the first one found (Uint8Array) or null.
-    function search(values, limit, randomize) {
+    function search(values, limit, rng) {
         const grid = Uint8Array.from(values);
         let count = 0;
         let solution = null;
@@ -177,7 +201,7 @@
             }
 
             let digits = digitsOf(bestMask);
-            if (randomize) shuffle(digits);
+            if (rng) shuffle(digits, rng);
             for (const d of digits) {
                 grid[best] = d;
                 dfs();
@@ -278,7 +302,7 @@
      */
     sudoku.count_solutions = function (board, limit = 2) {
         assertValid(board);
-        return search(parse(board), limit, false).count;
+        return search(parse(board), limit, null).count;
     };
 
     /**
@@ -303,7 +327,7 @@
             );
         }
 
-        const { solution } = search(parse(board), 1, false);
+        const { solution } = search(parse(board), 1, null);
         return solution ? format(solution) : false;
     };
 
@@ -316,9 +340,11 @@
      * @param {boolean} [unique=true] when true, every removed clue must keep
      *        the puzzle's solution unique. The target number of givens may then
      *        not be reachable, in which case the puzzle keeps more clues.
+     * @param {number|string} [seed] optional seed. The same seed, difficulty and
+     *        unique flag always produce the same puzzle. Omit it for a random puzzle.
      * @returns {string} an 81-character puzzle string
      */
-    sudoku.generate = function (difficulty = "easy", unique = true) {
+    sudoku.generate = function (difficulty = "easy", unique = true, seed) {
         let target;
         if (typeof difficulty === "string") {
             if (!Object.prototype.hasOwnProperty.call(DIFFICULTY, difficulty)) {
@@ -340,19 +366,30 @@
         }
         target = Math.min(SIZE, Math.max(MIN_GIVENS, target));
 
+        let rng = Math.random;
+        if (seed !== undefined && seed !== null) {
+            const isSeed =
+                typeof seed === "string" ||
+                (typeof seed === "number" && Number.isFinite(seed));
+            if (!isSeed) {
+                throw new TypeError("Seed must be a finite number or a string.");
+            }
+            rng = createRng(seed);
+        }
+
         // 1) random complete solution
-        const solution = search(new Uint8Array(SIZE), 1, true).solution;
+        const solution = search(new Uint8Array(SIZE), 1, rng).solution;
 
         // 2) remove clues in random order, keeping uniqueness if requested
         const puzzle = Uint8Array.from(solution);
         let givens = SIZE;
-        for (const idx of shuffle([...Array(SIZE).keys()])) {
+        for (const idx of shuffle([...Array(SIZE).keys()], rng)) {
             if (givens <= target) break;
 
             const saved = puzzle[idx];
             puzzle[idx] = 0;
 
-            if (unique && search(puzzle, 2, false).count !== 1) {
+            if (unique && search(puzzle, 2, null).count !== 1) {
                 puzzle[idx] = saved; // removing it made the puzzle ambiguous
                 continue;
             }

@@ -81,7 +81,7 @@ sudoku.validate_solution(solved); // true only if the board is completely and co
 Boards are 81-character strings in row-major order (`A1` … `I9`). Empty cells
 are `"."` (`"0"` is also accepted on input).
 
-### `sudoku.generate(difficulty = "easy", unique = true)`
+### `sudoku.generate(difficulty = "easy", unique = true, seed?)`
 
 Generate a puzzle.\
 Returns an **81-character string**.
@@ -102,7 +102,13 @@ still has exactly one solution. Because of this, the target may not be
 reached; the puzzle then keeps more clues. Generating with `unique = false`
 reaches the target exactly, but the puzzle may have several solutions.
 
-Throws on an unknown level name or a non-integer difficulty.
+`seed` is an optional number or string. The same seed, difficulty and `unique`
+flag always produce the same puzzle, so you can share puzzle IDs or build a
+daily puzzle. Omit it for a random puzzle. Seeds are reproducible only within
+this library version: changes to the generator may change the puzzle a seed
+produces.
+
+Throws on an unknown level name, a non-integer difficulty, or an invalid seed.
 
 ### `sudoku.solve(board)`
 
@@ -155,7 +161,6 @@ publish rights.
 
 -   Add logic-based generation and difficulty grading
 -   Add logical hints
--   Improve performance & seeding
 -   Ship TypeScript type definitions
 
 ## 🤚 Contributing
