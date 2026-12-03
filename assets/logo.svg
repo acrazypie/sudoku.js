@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300" role="img" aria-labelledby="title">
+  <title id="title">sudoku.js logo: a hand-drawn 3x3 grid with numbers</title>
+  <defs>
+    <!-- Wobbles every edge a little so the lines look hand-drawn -->
+    <filter id="sketch" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <g fill="none" stroke="#1f2933" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch)">
+    <!-- outer square -->
+    <path d="M33 35 Q150 28 267 33 Q272 150 266 267 Q150 273 32 266 Q28 150 33 35 Z"/>
+    <!-- vertical inner lines -->
+    <path d="M112 37 Q118 150 110 264"/>
+    <path d="M190 34 Q184 150 192 266"/>
+    <!-- horizontal inner lines -->
+    <path d="M36 112 Q150 118 264 110"/>
+    <path d="M31 190 Q150 184 268 192"/>
+  </g>
+
+  <!-- numbers 1-9, row by row, each one tilted a little -->
+  <g fill="#1f2933" font-family="'Segoe Print', 'Bradley Hand', 'Comic Sans MS', 'Chalkboard SE', cursive" font-size="58" font-weight="bold" text-anchor="middle" dominant-baseline="central">
+    <text x="72" y="74" transform="rotate(-4 72 74)">5</text>
+    <text x="151" y="70" transform="rotate(3 151 70)">3</text>
+    <text x="229" y="76" transform="rotate(-2 229 76)">8</text>
+    <text x="70" y="152" transform="rotate(2 70 152)">6</text>
+    <text x="153" y="150" transform="rotate(-3 153 150)">9</text>
+    <text x="231" y="154" transform="rotate(4 231 154)">2</text>
+    <text x="74" y="230" transform="rotate(-3 74 230)">1</text>
+    <text x="150" y="232" transform="rotate(2 150 232)">7</text>
+    <text x="228" y="228" transform="rotate(-4 228 228)">4</text>
+  </g>
+</svg>

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" width="160" alt="sudoku.js logo: a hand-drawn 3x3 grid with numbers">
+</p>
+
 # sudoku.js
 
 _A Sudoku puzzle generator, solver & validator for JavaScript_
@@ -6,7 +10,7 @@ _A Sudoku puzzle generator, solver & validator for JavaScript_
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/acrazypie/sudoku.js)](https://github.com/acrazypie/sudoku.js/issues)
 
-## 🚀 Overview
+## Overview
 
 `sudoku.js` is a compact, dependency-free JavaScript library for working with
 **9×9 Sudoku puzzles**:
@@ -21,13 +25,16 @@ ES modules) and in bundlers.
 
 ### Key features
 
--   ✔️ Generate puzzles: **easy, medium, expert, master, extreme** (or any clue count)
--   ✔️ Uniqueness check on generated puzzles
--   ✔️ Solve puzzles, count solutions, detect contradictions
--   ✔️ Zero runtime dependencies
--   ✔️ Works in browser and Node.js (≥ 18)
+-   Generate puzzles: **easy, medium, expert, master, extreme** (or any clue count)
+-   Reproducible puzzles from a seed
+-   Uniqueness check on generated puzzles
+-   Solve puzzles, count solutions, detect contradictions
+-   Hints and difficulty grading based on logical techniques
+-   Zero runtime dependencies
+-   Works in browser and Node.js (≥ 18)
+-   TypeScript declarations included
 
-## 📦 Installation
+## Installation
 
 ### Using npm
 
@@ -44,7 +51,7 @@ npm i @acrazypie/sudoku.js
 </script>
 ```
 
-## 🐖 Usage
+## Usage
 
 ### Generate a puzzle
 
@@ -76,7 +83,7 @@ sudoku.validate_board("55" + ".".repeat(79)); // "Conflict: digit 5 appears more
 sudoku.validate_solution(solved); // true only if the board is completely and correctly filled
 ```
 
-## ⚙️ API Reference
+## API Reference
 
 Boards are 81-character strings in row-major order (`A1` … `I9`). Empty cells
 are `"."` (`"0"` is also accepted on input).
@@ -142,13 +149,13 @@ Returns `null` if the board is complete or needs a harder technique, and
 Works out how hard a board is for logic with singles only. Repeatedly applies
 naked and hidden singles and returns `{ level, steps }`:
 
-| `level`         | Meaning                                                |
-| --------------- | ------------------------------------------------------ |
-| `"trivial"`     | Already complete                                       |
-| `"naked-single"`| Solved with naked singles only                         |
-| `"hidden-single"`| Solved, but hidden singles were needed                |
-| `"advanced"`    | Singles get stuck; harder techniques are needed        |
-| `"invalid"`     | The board has no solution                              |
+| `level`           | Meaning                                  |
+| ----------------- | ---------------------------------------- |
+| `"trivial"`       | Already complete                         |
+| `"naked-single"`  | Solved with naked singles only           |
+| `"hidden-single"` | Solved, but hidden singles were needed   |
+| `"advanced"`      | Singles get stuck; harder techniques are needed |
+| `"invalid"`       | The board has no solution                |
 
 `steps` is the number of cells filled by singles. The grade is a heuristic: it
 does not detect pairs, pointing or other techniques.
@@ -171,43 +178,44 @@ Both throw on malformed boards.
 The package ships type declarations (`sudoku.d.ts`), so TypeScript projects
 get types with no extra install.
 
-## 🧪 Development
+## Development
 
 ```bash
 npm install
 npm test
 ```
 
-Tests use the Node.js built-in test runner (`node --test`).
+`npm test` runs the Node.js built-in test runner (`node --test`) and a
+TypeScript type check of the declarations.
 
-## 📤 Publishing
+## Publishing
 
 Publishing to npm is automated by `.github/workflows/publish.yml`. It runs when
 a GitHub release is published (the tag must be `v<package.json version>`) and
-can also be started by hand. It needs an `NPM_TOKEN` repository secret with
-publish rights.
+can also be started by hand. It uses npm trusted publishing (OIDC), so no npm
+token is stored in the repository.
 
-## 🔧 Roadmap / TODO
+## Roadmap / TODO
 
 -   Generate puzzles that target a grade (e.g. "solvable with naked singles only")
 -   Extend grading and hints to pairs, pointing and other techniques
 
-## 🤚 Contributing
+## Contributing
 
 -   Fork → modify → PR
 -   Write tests
 -   Follow project style
 -   Report bugs & issues
 
-## 📝 License
+## License
 
 MIT License --- see the LICENSE file.
 
-## 🤝 Code of Conduct
+## Code of Conduct
 
 This project follows the
 [Contributor Covenant Code of Conduct](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
-## 📢 Changelog
+## Changelog
 
 View changelog [HERE](CHANGELOG.md)
