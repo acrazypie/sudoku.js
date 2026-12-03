@@ -5,7 +5,7 @@ This project adheres to *semantic versioning*.
 
 ------------------------------------------------------------------------
 
-## Unreleased
+## 2.1.0
 
 ### Added
 
