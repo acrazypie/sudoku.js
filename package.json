@@ -3,8 +3,28 @@
     "version": "1.0.0",
     "description": "A Sudoku puzzle generator & solver JavaScript library",
     "main": "sudoku.js",
+    "exports": {
+        ".": {
+            "import": "./sudoku.mjs",
+            "require": "./sudoku.js",
+            "default": "./sudoku.js"
+        }
+    },
+    "files": [
+        "sudoku.js",
+        "sudoku.mjs",
+        "README.md",
+        "CHANGELOG.md",
+        "LICENSE"
+    ],
+    "engines": {
+        "node": ">=18"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
     "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1",
+        "test": "node --test",
         "release": "standard-version"
     },
     "repository": {

@@ -1,0 +1,164 @@
+const { test, describe } = require("node:test");
+const assert = require("node:assert/strict");
+const sudoku = require("../sudoku.js");
+
+// Wikipedia example puzzle and its unique solution
+const PUZZLE =
+    "53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79";
+const SOLUTION =
+    "534678912672195348198342567859761423426853791713924856961537284287419635345286179";
+
+const givens = (board) => [...board].filter((c) => c !== ".").length;
+
+describe("validate_board", () => {
+    test("accepts a well-formed puzzle", () => {
+        assert.equal(sudoku.validate_board(PUZZLE), true);
+    });
+
+    test("accepts an empty board", () => {
+        assert.equal(sudoku.validate_board(sudoku.BLANK_BOARD), true);
+    });
+
+    test("accepts 0 as an empty cell", () => {
+        assert.equal(sudoku.validate_board(PUZZLE.replaceAll(".", "0")), true);
+    });
+
+    test("rejects wrong length", () => {
+        assert.match(sudoku.validate_board(PUZZLE.slice(1)), /Invalid board size/);
+    });
+
+    test("rejects invalid characters", () => {
+        const bad = "x" + PUZZLE.slice(1);
+        assert.match(sudoku.validate_board(bad), /Invalid board character.*index 0/);
+    });
+
+    test("rejects duplicate digits in a row", () => {
+        // two 5s in row 1
+        const bad = "55" + PUZZLE.slice(2);
+        assert.match(sudoku.validate_board(bad), /Conflict: digit 5 .*row 1/);
+    });
+
+    test("rejects duplicate digits in a column", () => {
+        // 5 at R1C1 and R4C1: same column, different rows and boxes
+        const bad = "5" + ".".repeat(26) + "5" + ".".repeat(53);
+        assert.match(sudoku.validate_board(bad), /Conflict: digit 5 .*column 1/);
+    });
+
+    test("rejects duplicate digits in a box", () => {
+        // 5 at R1C1 and R2C2: same box, different rows and columns
+        const bad = "5" + ".".repeat(9) + "5" + ".".repeat(70);
+        assert.match(sudoku.validate_board(bad), /Conflict: digit 5 .*box 1/);
+    });
+
+    test("rejects non-string input", () => {
+        assert.match(sudoku.validate_board(null), /must be a string|Empty/);
+        assert.match(sudoku.validate_board(12345), /must be a string/);
+    });
+});
+
+describe("validate_solution", () => {
+    test("accepts a complete valid grid", () => {
+        assert.equal(sudoku.validate_solution(SOLUTION), true);
+    });
+
+    test("rejects a puzzle with blanks", () => {
+        assert.match(sudoku.validate_solution(PUZZLE), /incomplete/);
+    });
+
+    test("rejects a full grid with a conflict", () => {
+        const bad = "11" + SOLUTION.slice(2);
+        assert.match(sudoku.validate_solution(bad), /Conflict/);
+    });
+});
+
+describe("solve", () => {
+    test("solves the example puzzle", () => {
+        assert.equal(sudoku.solve(PUZZLE), SOLUTION);
+    });
+
+    test("returns false for a board with no solution", () => {
+        // Row 1 holds 1-8 and column 9 holds a 9 below it, so R1C9 has no candidate.
+        // Add more non-conflicting clues from the known solution to reach MIN_GIVENS.
+        let board = "12345678." + ".".repeat(72);
+        board = board.slice(0, 17) + "9" + board.slice(18); // R2C9 = 9
+        for (let i = 27; i < 81 && givens(board) < sudoku.MIN_GIVENS; i++) {
+            const candidate = board.slice(0, i) + SOLUTION[i] + board.slice(i + 1);
+            if (sudoku.validate_board(candidate) === true) board = candidate;
+        }
+        assert.ok(givens(board) >= sudoku.MIN_GIVENS);
+        assert.equal(sudoku.solve(board), false);
+    });
+
+    test("throws on too few givens", () => {
+        assert.throws(() => sudoku.solve("1" + ".".repeat(80)), /Too few givens/);
+    });
+
+    test("throws on a malformed board", () => {
+        assert.throws(() => sudoku.solve("abc"), /Invalid board size/);
+    });
+});
+
+describe("solution counting", () => {
+    test("is_unique is true for the example puzzle", () => {
+        assert.equal(sudoku.is_unique(PUZZLE), true);
+    });
+
+    test("is_unique is false for an empty board", () => {
+        assert.equal(sudoku.is_unique(sudoku.BLANK_BOARD), false);
+    });
+
+    test("count_solutions stops at the limit", () => {
+        assert.equal(sudoku.count_solutions(sudoku.BLANK_BOARD, 2), 2);
+        assert.equal(sudoku.count_solutions(PUZZLE, 5), 1);
+    });
+});
+
+describe("generate", () => {
+    for (const [name, target] of Object.entries(sudoku.DIFFICULTY)) {
+        test(`${name} puzzle is valid, unique and has at least ${target} givens`, () => {
+            for (let k = 0; k < 5; k++) {
+                const puzzle = sudoku.generate(name);
+                assert.equal(puzzle.length, 81);
+                assert.equal(sudoku.validate_board(puzzle), true);
+                assert.equal(sudoku.is_unique(puzzle), true);
+                assert.ok(givens(puzzle) >= target, `got ${givens(puzzle)} givens`);
+                assert.ok(givens(puzzle) <= 81);
+            }
+        });
+    }
+
+    test("the generated puzzle is solvable to a valid solution", () => {
+        const puzzle = sudoku.generate("medium");
+        const solved = sudoku.solve(puzzle);
+        assert.equal(sudoku.validate_solution(solved), true);
+        for (let i = 0; i < 81; i++) {
+            if (puzzle[i] !== ".") assert.equal(puzzle[i], solved[i]);
+        }
+    });
+
+    test("numeric difficulty sets the number of givens when unique is false", () => {
+        assert.equal(givens(sudoku.generate(40, false)), 40);
+        assert.equal(givens(sudoku.generate(81, false)), 81);
+    });
+
+    test("default difficulty is easy", () => {
+        assert.ok(givens(sudoku.generate()) >= sudoku.DIFFICULTY.easy);
+    });
+
+    test("rejects unknown difficulty names", () => {
+        assert.throws(() => sudoku.generate("impossible"), /Unknown difficulty/);
+    });
+
+    test("rejects non-integer difficulty", () => {
+        assert.throws(() => sudoku.generate(4.5), TypeError);
+    });
+});
+
+describe("conversions", () => {
+    test("grid round-trip", () => {
+        const grid = sudoku.board_string_to_grid(PUZZLE);
+        assert.equal(grid.length, 9);
+        assert.equal(grid[0].length, 9);
+        assert.equal(sudoku.board_grid_to_string(grid), PUZZLE);
+    });
+});
