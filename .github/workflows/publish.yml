@@ -42,10 +42,14 @@ jobs:
             exit 1
           fi
 
+      - name: Update npm for trusted publishing
+        # Trusted publishing (OIDC) requires npm 11.5.1 or later.
+        run: npm install -g npm@latest
+
       - name: Show package contents
         run: npm pack --dry-run
 
       - name: Publish to npm
+        # Authenticates via the npm trusted publisher configured for this
+        # repository and workflow; no NPM_TOKEN secret is needed.
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
