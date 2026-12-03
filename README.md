@@ -1,31 +1,31 @@
 # sudoku.js
 
-_A Sudoku puzzle generator & solver JavaScript library_
+_A Sudoku puzzle generator, solver & validator for JavaScript_
 
 [![npm](https://img.shields.io/badge/npm-CB3837?logo=npm&logoColor=fff)](https://www.npmjs.com/package/@acrazypie/sudoku.js)
-[![License:
-MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/acrazypie/sudoku.js)](https://github.com/acrazypie/sudoku.js/issues)
 
 ## 🚀 Overview
 
-`sudoku.js` is a compact JavaScript library for generating and solving
-**9×9 Sudoku puzzles**.\
-It is fully browser-compatible and can also be imported in Node.js or
-bundlers.
+`sudoku.js` is a compact, dependency-free JavaScript library for working with
+**9×9 Sudoku puzzles**:
 
-The puzzle generator uses constraint propagation + randomization to
-produce boards at various difficulties, while the solver guarantees a
-valid solution using depth-first search with constraint logic.
+-   **generate** playable puzzles at five difficulty levels, with a guaranteed unique solution by default
+-   **solve** any puzzle with a depth-first search that prunes candidates
+-   **validate** boards for format, clue conflicts and completed solutions
+-   **count** solutions, to check whether a puzzle is unique
+
+It works in browsers (as a global or AMD module), in Node.js (CommonJS and
+ES modules) and in bundlers.
 
 ### Key features
 
--   ✔️ Generate playable Sudoku puzzles\
--   ✔️ Choose difficulty: **easy, medium, expert, master, extreme**\
--   ✔️ Solve any valid puzzle automatically\
--   ✔️ Zero dependencies\
--   ✔️ Works in browser and Node.js\
--   ✔️ Lightweight & simple to integrate
+-   ✔️ Generate puzzles: **easy, medium, expert, master, extreme** (or any clue count)
+-   ✔️ Uniqueness check on generated puzzles
+-   ✔️ Solve puzzles, count solutions, detect contradictions
+-   ✔️ Zero runtime dependencies
+-   ✔️ Works in browser and Node.js (≥ 18)
 
 ## 📦 Installation
 
@@ -52,65 +52,117 @@ npm i @acrazypie/sudoku.js
 import sudoku from "@acrazypie/sudoku.js";
 
 const puzzle = sudoku.generate("expert");
-console.log(puzzle);
+console.log(puzzle); // 81 characters, "." for empty cells
+```
+
+Named imports are also available from the ES module entry point:
+
+```js
+import { generate, solve, validate_board } from "@acrazypie/sudoku.js";
 ```
 
 ### Solve a puzzle
 
 ```js
-const solved = sudoku.solve(puzzle);
-console.log(solved);
+const solved = sudoku.solve(puzzle); // solved board string, or false
 ```
 
 ### Validate a board
 
 ```js
-const valid = sudoku.validate_board(puzzle);
-console.log(valid);
+sudoku.validate_board(puzzle); // true
+sudoku.validate_board("55" + ".".repeat(79)); // "Conflict: digit 5 appears more than once in row 1 (R1C1 and R1C2)"
+
+sudoku.validate_solution(solved); // true only if the board is completely and correctly filled
 ```
 
 ## ⚙️ API Reference
 
-### `sudoku.generate(difficulty?, unique = true)`
+Boards are 81-character strings in row-major order (`A1` … `I9`). Empty cells
+are `"."` (`"0"` is also accepted on input).
 
-Generate a Sudoku puzzle.\
-Returns an **81-character string**, using `"."` for empty cells.
+### `sudoku.generate(difficulty = "easy", unique = true)`
 
-#### Difficulty levels
+Generate a puzzle.\
+Returns an **81-character string**.
 
-Name Approx. clues
+`difficulty` is either a level name or a number of givens (clues) between
+`17` and `81`:
 
----
+| Level     | Target givens |
+| --------- | ------------- |
+| `easy`    | 62            |
+| `medium`  | 52            |
+| `expert`  | 42            |
+| `master`  | 32            |
+| `extreme` | 22            |
 
-easy \~62
-medium \~52
-expert \~42
-master \~32
-extreme \~22
+When `unique` is `true` (the default), a clue is only removed if the puzzle
+still has exactly one solution. Because of this, the target may not be
+reached; the puzzle then keeps more clues. Generating with `unique = false`
+reaches the target exactly, but the puzzle may have several solutions.
+
+Throws on an unknown level name or a non-integer difficulty.
 
 ### `sudoku.solve(board)`
 
-Solves a given Sudoku board.\
-Returns the solution string, or `false` if unsolvable.
+Solves a board.\
+Returns the solved 81-character string, or `false` if the board has no
+solution. Throws if the board is malformed or has fewer than
+`sudoku.MIN_GIVENS` (17) clues.
 
 ### `sudoku.validate_board(board)`
 
-Checks board format (length, characters).\
-Returns `true` or an error message.
+Checks that the board is well formed: a string of 81 characters, containing only
+`1`–`9`, `.` or `0`, with no digit repeated in any row, column or box.\
+Returns `true`, or a string describing the first problem found.
+
+### `sudoku.validate_solution(board)`
+
+Like `validate_board`, but also requires every cell to be filled.\
+Returns `true`, or a string describing the problem.
+
+### `sudoku.is_unique(board)` / `sudoku.count_solutions(board, limit = 2)`
+
+`count_solutions` returns the number of solutions, stopping once `limit` is
+reached. `is_unique` returns `true` if the board has exactly one solution.
+Both throw on malformed boards.
+
+### Helpers
+
+-   `sudoku.board_string_to_grid(board)` → 9×9 array of characters
+-   `sudoku.board_grid_to_string(grid)` → 81-character string
+-   `sudoku.print_board(board)` → prints the board to the console
+-   Constants: `sudoku.DIGITS`, `sudoku.BLANK_CHAR`, `sudoku.BLANK_BOARD`, `sudoku.MIN_GIVENS`, `sudoku.DIFFICULTY`
+
+## 🧪 Development
+
+```bash
+npm install
+npm test
+```
+
+Tests use the Node.js built-in test runner (`node --test`).
+
+## 📤 Publishing
+
+Publishing to npm is automated by `.github/workflows/publish.yml`. It runs when
+a GitHub release is published (the tag must be `v<package.json version>`) and
+can also be started by hand. It needs an `NPM_TOKEN` repository secret with
+publish rights.
 
 ## 🔧 Roadmap / TODO
 
--   Rewrite generator to use logic-based methods\
--   Guarantee unique-solution puzzles\
--   Add proper logical hints\
--   Add difficulty grading\
+-   Add logic-based generation and difficulty grading
+-   Add logical hints
 -   Improve performance & seeding
+-   Ship TypeScript type definitions
 
 ## 🤚 Contributing
 
--   Fork → modify → PR\
--   Write tests\
--   Follow project style\
+-   Fork → modify → PR
+-   Write tests
+-   Follow project style
 -   Report bugs & issues
 
 ## 📝 License
@@ -119,9 +171,8 @@ MIT License --- see the LICENSE file.
 
 ## 🤝 Code of Conduct
 
-This project follows the\
-[Contributor Covenant Code of
-Conduct](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
+This project follows the
+[Contributor Covenant Code of Conduct](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
 ## 📢 Changelog
 

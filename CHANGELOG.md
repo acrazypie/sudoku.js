@@ -5,10 +5,15 @@ This project adheres to *semantic versioning*.
 
 ------------------------------------------------------------------------
 
-## Unreleased
+## 2.0.0
 
 ### Added
 
+-   `validate_solution()`, `count_solutions()` and `is_unique()`
+-   Clue-conflict detection in `validate_board()` (duplicate digits in a row, column or box)
+-   ES module entry point (`sudoku.mjs`) with named exports; `exports` map in `package.json`
+-   Node.js test suite (`npm test`, built-in test runner)
+-   GitHub Actions workflow that tests and publishes to npm on release
 -   Initial changelog structure
 -   Documentation updates reflecting actual API behavior\
 -   Clarified difficulty levels (`easy`, `medium`, `expert`, `master`,
@@ -16,6 +21,12 @@ This project adheres to *semantic versioning*.
 
 ### Changed
 
+-   Rewrote the generator and solver on a bitmask-based search; puzzles generate in milliseconds
+-   `generate()` throws on unknown difficulty names instead of silently using `easy`
+-   Errors from `solve()`, `count_solutions()` and related functions are `Error` objects
+-   Removed the non-unique fallback in `generate()`; the generator always returns a uniquely solvable puzzle when `unique` is `true`
+-   Removed the stray `export default` that broke the browser script tag and CommonJS loading
+-   Removed the unused internal helpers (`_search`, `_count_solutions`, `_logical_solve_candidates`, …); the public API is unchanged
 -   Updated `README.md` to describe real generator behavior, validation
     rules, examples, and internal helper notes\
 -   Cleaned up import structure in UI integration\

@@ -1,0 +1,55 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Test and publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # required for npm provenance
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Verify release tag matches package version
+        if: github.event_name == 'release'
+        run: |
+          pkg_version="$(node -p "require('./package.json').version")"
+          tag="${{ github.event.release.tag_name }}"
+          if [ "$tag" != "v$pkg_version" ]; then
+            echo "Release tag '$tag' does not match package.json version 'v$pkg_version'." >&2
+            exit 1
+          fi
+
+      - name: Update npm for trusted publishing
+        # Trusted publishing (OIDC) requires npm 11.5.1 or later.
+        run: npm install -g npm@latest
+
+      - name: Show package contents
+        run: npm pack --dry-run
+
+      - name: Publish to npm
+        # Authenticates via the npm trusted publisher configured for this
+        # repository and workflow; no NPM_TOKEN secret is needed.
+        run: npm publish --provenance --access public
