@@ -5,11 +5,14 @@ This project adheres to *semantic versioning*.
 
 ------------------------------------------------------------------------
 
-## Unreleased
+## 2.1.0
 
 ### Added
 
 -   Optional `seed` argument for `generate()`: the same seed, difficulty and `unique` flag give the same puzzle
+-   `hint()`: the next naked or hidden single, with its cell and digit
+-   `grade()`: the hardest single-based technique needed to solve a board
+-   TypeScript declarations (`sudoku.d.ts`), checked by `npm run test:types`
 
 ## 2.0.0
 

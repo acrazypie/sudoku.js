@@ -400,6 +400,116 @@
     };
 
     // -------------------------
+    // Logical steps: hints and grading (naked and hidden singles)
+    // -------------------------
+    // Candidate bitmask per cell (0 for filled cells).
+    function candidateMasks(values) {
+        const masks = new Uint16Array(SIZE);
+        for (let i = 0; i < SIZE; i++) {
+            masks[i] = values[i] ? 0 : candidateMask(values, i);
+        }
+        return masks;
+    }
+
+    // Some empty cell has no candidate left, so the board cannot be solved.
+    function hasDeadEnd(values, masks) {
+        for (let i = 0; i < SIZE; i++) {
+            if (!values[i] && masks[i] === 0) return true;
+        }
+        return false;
+    }
+
+    // Find one logical step: a naked single (a cell with one candidate) is
+    // preferred, then a hidden single (a digit with one place in a unit).
+    // Returns { index, digit, technique } or null if neither exists.
+    function findSingle(values, masks) {
+        for (let i = 0; i < SIZE; i++) {
+            if (!values[i] && popcount(masks[i]) === 1) {
+                return {
+                    index: i,
+                    digit: digitsOf(masks[i])[0],
+                    technique: "naked-single",
+                };
+            }
+        }
+        for (const unit of UNITS) {
+            for (let d = 1; d <= 9; d++) {
+                let place = -1;
+                let count = 0;
+                for (const i of unit) {
+                    if (!values[i] && masks[i] & (1 << d)) {
+                        place = i;
+                        count++;
+                    }
+                }
+                if (count === 1) {
+                    return { index: place, digit: d, technique: "hidden-single" };
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Suggest the next logical move for `board`. Returns an object
+     * { index, cell, digit, technique } where technique is "naked-single" or
+     * "hidden-single", or `null` if the board is complete or needs a harder
+     * technique. Returns `false` if the board has no solution.
+     */
+    sudoku.hint = function (board) {
+        assertValid(board);
+        const values = parse(board);
+        const masks = candidateMasks(values);
+        if (hasDeadEnd(values, masks)) return false;
+
+        const step = findSingle(values, masks);
+        if (!step) return null;
+        return {
+            index: step.index,
+            cell: cellName(step.index),
+            digit: String(step.digit),
+            technique: step.technique,
+        };
+    };
+
+    /**
+     * Grade how hard `board` is for logical solving with singles only.
+     * Repeatedly applies naked and hidden singles and reports the hardest
+     * technique needed:
+     *   "trivial"       - the board is already complete
+     *   "naked-single"  - solved using naked singles only
+     *   "hidden-single" - solved, but hidden singles were needed
+     *   "advanced"      - singles get stuck; harder techniques are needed
+     *   "invalid"       - the board has no solution
+     * `steps` is the number of cells filled by singles.
+     * @returns {{level: string, steps: number}}
+     */
+    sudoku.grade = function (board) {
+        assertValid(board);
+        const values = parse(board);
+        let steps = 0;
+        let hardest = null;
+
+        for (;;) {
+            const masks = candidateMasks(values);
+            if (hasDeadEnd(values, masks)) return { level: "invalid", steps };
+
+            const step = findSingle(values, masks);
+            if (!step) break;
+
+            values[step.index] = step.digit;
+            steps++;
+            if (step.technique === "hidden-single") hardest = "hidden-single";
+            else if (hardest === null) hardest = "naked-single";
+        }
+
+        if (values.every((v) => v !== 0)) {
+            return { level: hardest || "trivial", steps };
+        }
+        return { level: "advanced", steps };
+    };
+
+    // -------------------------
     // Conversions and printing
     // -------------------------
     sudoku.board_string_to_grid = function (board) {

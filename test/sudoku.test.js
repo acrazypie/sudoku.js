@@ -192,6 +192,86 @@ describe("seeded generation", () => {
     });
 });
 
+// A board with no solution: R1C9 has no candidate left
+const UNSOLVABLE =
+    (() => {
+        let board = "12345678." + ".".repeat(72);
+        board = board.slice(0, 17) + "9" + board.slice(18);
+        for (let i = 27; i < 81 && givens(board) < sudoku.MIN_GIVENS; i++) {
+            const candidate = board.slice(0, i) + SOLUTION[i] + board.slice(i + 1);
+            if (sudoku.validate_board(candidate) === true) board = candidate;
+        }
+        return board;
+    })();
+
+describe("hint", () => {
+    test("suggests a correct naked single for the example puzzle", () => {
+        assert.deepEqual(sudoku.hint(PUZZLE), {
+            index: 40,
+            cell: "R5C5",
+            digit: "5",
+            technique: "naked-single",
+        });
+    });
+
+    test("every hint agrees with the solution", () => {
+        for (let seed = 0; seed < 50; seed++) {
+            const puzzle = sudoku.generate("expert", true, seed);
+            const solved = sudoku.solve(puzzle);
+            const h = sudoku.hint(puzzle);
+            assert.ok(h, "expert puzzles should have a single-step hint");
+            assert.equal(solved[h.index], h.digit);
+            assert.equal(puzzle[h.index], ".");
+        }
+    });
+
+    test("returns null for a complete board", () => {
+        assert.equal(sudoku.hint(SOLUTION), null);
+    });
+
+    test("returns null when only harder techniques apply", () => {
+        const hard =
+            "8..........36......7..9.2...5...7.......457.....1...3...1....68..85...1..9....4..";
+        assert.equal(sudoku.hint(hard), null);
+    });
+
+    test("returns false for a board with no solution", () => {
+        assert.equal(sudoku.hint(UNSOLVABLE), false);
+    });
+
+    test("throws on a malformed board", () => {
+        assert.throws(() => sudoku.hint("nope"), /Invalid board size/);
+    });
+});
+
+describe("grade", () => {
+    test("a complete board is trivial", () => {
+        assert.deepEqual(sudoku.grade(SOLUTION), { level: "trivial", steps: 0 });
+    });
+
+    test("the example puzzle is solvable with naked singles alone", () => {
+        assert.deepEqual(sudoku.grade(PUZZLE), {
+            level: "naked-single",
+            steps: 51,
+        });
+    });
+
+    test("a puzzle that needs hidden singles is graded as such", () => {
+        const puzzle = sudoku.generate("extreme", true, 1);
+        assert.equal(sudoku.grade(puzzle).level, "hidden-single");
+    });
+
+    test("singles getting stuck is graded as advanced", () => {
+        const hard =
+            "8..........36......7..9.2...5...7.......457.....1...3...1....68..85...1..9....4..";
+        assert.deepEqual(sudoku.grade(hard), { level: "advanced", steps: 0 });
+    });
+
+    test("a board with no solution is graded as invalid", () => {
+        assert.equal(sudoku.grade(UNSOLVABLE).level, "invalid");
+    });
+});
+
 describe("conversions", () => {
     test("grid round-trip", () => {
         const grid = sudoku.board_string_to_grid(PUZZLE);
