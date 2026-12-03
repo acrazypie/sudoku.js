@@ -128,6 +128,31 @@ Returns `true`, or a string describing the first problem found.
 Like `validate_board`, but also requires every cell to be filled.\
 Returns `true`, or a string describing the problem.
 
+### `sudoku.hint(board)`
+
+Suggests the next move that needs only a single step of logic.\
+Returns `{ index, cell, digit, technique }`, where `cell` is a name such as
+`"R5C5"` and `technique` is `"naked-single"` (a cell with one candidate) or
+`"hidden-single"` (a digit with one possible place in a row, column or box).
+Returns `null` if the board is complete or needs a harder technique, and
+`false` if the board has no solution.
+
+### `sudoku.grade(board)`
+
+Works out how hard a board is for logic with singles only. Repeatedly applies
+naked and hidden singles and returns `{ level, steps }`:
+
+| `level`         | Meaning                                                |
+| --------------- | ------------------------------------------------------ |
+| `"trivial"`     | Already complete                                       |
+| `"naked-single"`| Solved with naked singles only                         |
+| `"hidden-single"`| Solved, but hidden singles were needed                |
+| `"advanced"`    | Singles get stuck; harder techniques are needed        |
+| `"invalid"`     | The board has no solution                              |
+
+`steps` is the number of cells filled by singles. The grade is a heuristic: it
+does not detect pairs, pointing or other techniques.
+
 ### `sudoku.is_unique(board)` / `sudoku.count_solutions(board, limit = 2)`
 
 `count_solutions` returns the number of solutions, stopping once `limit` is
@@ -140,6 +165,11 @@ Both throw on malformed boards.
 -   `sudoku.board_grid_to_string(grid)` → 81-character string
 -   `sudoku.print_board(board)` → prints the board to the console
 -   Constants: `sudoku.DIGITS`, `sudoku.BLANK_CHAR`, `sudoku.BLANK_BOARD`, `sudoku.MIN_GIVENS`, `sudoku.DIFFICULTY`
+
+### TypeScript
+
+The package ships type declarations (`sudoku.d.ts`), so TypeScript projects
+get types with no extra install.
 
 ## 🧪 Development
 
@@ -159,9 +189,8 @@ publish rights.
 
 ## 🔧 Roadmap / TODO
 
--   Add logic-based generation and difficulty grading
--   Add logical hints
--   Ship TypeScript type definitions
+-   Generate puzzles that target a grade (e.g. "solvable with naked singles only")
+-   Extend grading and hints to pairs, pointing and other techniques
 
 ## 🤚 Contributing
 

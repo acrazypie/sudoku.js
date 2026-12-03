@@ -5,6 +5,7 @@
     "main": "sudoku.js",
     "exports": {
         ".": {
+            "types": "./sudoku.d.ts",
             "import": "./sudoku.mjs",
             "require": "./sudoku.js",
             "default": "./sudoku.js"
@@ -13,6 +14,7 @@
     "files": [
         "sudoku.js",
         "sudoku.mjs",
+        "sudoku.d.ts",
         "README.md",
         "CHANGELOG.md",
         "LICENSE"
@@ -24,8 +26,9 @@
         "access": "public"
     },
     "scripts": {
-        "test": "node --test",
-        "release": "standard-version"
+        "test": "node --test && npm run test:types",
+        "release": "standard-version",
+        "test:types": "tsc --noEmit --strict --module commonjs --moduleResolution node --target es2020 --esModuleInterop typecheck/types.ts"
     },
     "repository": {
         "type": "git",
@@ -47,6 +50,8 @@
         "@commitlint/cli": "^20.1.0",
         "@commitlint/config-conventional": "^20.0.0",
         "husky": "^9.1.7",
-        "standard-version": "^9.5.0"
-    }
+        "standard-version": "^9.5.0",
+        "typescript": "^5.9.3"
+    },
+    "types": "sudoku.d.ts"
 }
