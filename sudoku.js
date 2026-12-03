@@ -35,6 +35,7 @@
     const BLANK_CHAR = ".";
     const MIN_GIVENS = 17; // fewest clues any unique 9x9 puzzle can have
     const ALL_DIGITS_MASK = 0b1111111110; // bit d (1..9) set = digit d allowed
+    const MAX_GENERATION_ATTEMPTS = 50;
 
     // Number of givens for each named difficulty level.
     const DIFFICULTY = Object.freeze({
@@ -44,6 +45,17 @@
         master: 32,
         extreme: 22,
     });
+
+    // Grade levels, ordered from easiest to hardest.
+    const GRADE_RANK = Object.freeze({
+        trivial: 0,
+        "naked-single": 1,
+        "hidden-single": 2,
+        pointing: 3,
+        "naked-pair": 4,
+        advanced: 5,
+    });
+    const GRADE_NAMES = Object.freeze(Object.keys(GRADE_RANK));
 
     // -------------------------
     // Geometry: 27 units (9 rows, 9 columns, 9 boxes) and peer lists
@@ -66,6 +78,9 @@
             UNITS.push(unit);
         }
     }
+    const ROW_UNITS = 0; // UNITS[0..8]
+    const COL_UNITS = 9; // UNITS[9..17]
+    const BOX_UNITS = 18; // UNITS[18..26]
 
     const PEERS = Array.from({ length: SIZE }, (_, i) => {
         const peers = new Set();
@@ -88,6 +103,10 @@
         if (n < 9) return "row " + (n + 1);
         if (n < 18) return "column " + (n - 8);
         return "box " + (n - 17);
+    }
+
+    function boxIndexOf(index) {
+        return Math.floor(Math.floor(index / 9) / 3) * 3 + Math.floor((index % 9) / 3);
     }
 
     function shuffle(arr, rng = Math.random) {
@@ -119,6 +138,18 @@
             t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
             return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
+    }
+
+    // Math.random when no seed is given; otherwise a seeded generator.
+    function makeRng(seed) {
+        if (seed === undefined || seed === null) return Math.random;
+        const isSeed =
+            typeof seed === "string" ||
+            (typeof seed === "number" && Number.isFinite(seed));
+        if (!isSeed) {
+            throw new TypeError("Seed must be a finite number or a string.");
+        }
+        return createRng(seed);
     }
 
     function popcount(mask) {
@@ -366,16 +397,7 @@
         }
         target = Math.min(SIZE, Math.max(MIN_GIVENS, target));
 
-        let rng = Math.random;
-        if (seed !== undefined && seed !== null) {
-            const isSeed =
-                typeof seed === "string" ||
-                (typeof seed === "number" && Number.isFinite(seed));
-            if (!isSeed) {
-                throw new TypeError("Seed must be a finite number or a string.");
-            }
-            rng = createRng(seed);
-        }
+        const rng = makeRng(seed);
 
         // 1) random complete solution
         const solution = search(new Uint8Array(SIZE), 1, rng).solution;
@@ -399,8 +421,53 @@
         return format(puzzle);
     };
 
+    /**
+     * Generate a unique puzzle whose grade is exactly `level`, i.e. the
+     * hardest technique needed to solve it is `level`. Accepted levels are
+     * "naked-single", "hidden-single", "pointing", "naked-pair" and "advanced".
+     * Clues are removed only while the puzzle stays unique and no harder than
+     * `level`. Throws if no puzzle with that grade is found.
+     *
+     * @param {string} level target grade (see grade())
+     * @param {number|string} [seed] optional seed, as for generate()
+     * @returns {string} an 81-character puzzle string
+     */
+    sudoku.generate_by_grade = function (level, seed) {
+        const limit = GRADE_RANK[level];
+        if (typeof limit !== "number" || level === "trivial") {
+            throw new Error(
+                "Unknown grade '" +
+                    level +
+                    "'. Use one of: " +
+                    GRADE_NAMES.filter((g) => g !== "trivial").join(", ") +
+                    "."
+            );
+        }
+
+        const rng = makeRng(seed);
+        for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
+            const solution = search(new Uint8Array(SIZE), 1, rng).solution;
+            const puzzle = Uint8Array.from(solution);
+
+            for (const idx of shuffle([...Array(SIZE).keys()], rng)) {
+                const saved = puzzle[idx];
+                puzzle[idx] = 0;
+                const keep =
+                    search(puzzle, 2, null).count === 1 &&
+                    gradeValues(puzzle).rank <= limit;
+                if (!keep) puzzle[idx] = saved;
+            }
+
+            const board = format(puzzle);
+            if (gradeValues(puzzle).level === level) return board;
+        }
+        throw new Error(
+            "Could not generate a '" + level + "' puzzle. Try another seed."
+        );
+    };
+
     // -------------------------
-    // Logical steps: hints and grading (naked and hidden singles)
+    // Logical steps: candidate elimination and placement
     // -------------------------
     // Candidate bitmask per cell (0 for filled cells).
     function candidateMasks(values) {
@@ -419,9 +486,16 @@
         return false;
     }
 
-    // Find one logical step: a naked single (a cell with one candidate) is
-    // preferred, then a hidden single (a digit with one place in a unit).
-    // Returns { index, digit, technique } or null if neither exists.
+    // Place `digit` in cell `index` and remove it from the peers' candidates.
+    // Keeps any other eliminations already recorded in `masks`.
+    function applyPlacement(values, masks, index, digit) {
+        values[index] = digit;
+        masks[index] = 0;
+        for (const p of PEERS[index]) masks[p] &= ~(1 << digit);
+    }
+
+    // Naked single (cell with one candidate) or hidden single (digit with one
+    // possible place in a unit). Returns { index, digit, technique } or null.
     function findSingle(values, masks) {
         for (let i = 0; i < SIZE; i++) {
             if (!values[i] && popcount(masks[i]) === 1) {
@@ -450,11 +524,135 @@
         return null;
     }
 
+    // Pointing and claiming (box-line reduction). If a digit's candidates in a
+    // box all lie in one row or column, remove it from the rest of that line
+    // (pointing). If a digit's candidates in a row or column all lie in one
+    // box, remove it from the rest of that box (claiming).
+    // Returns { technique, eliminations: [{ index, digit }] } or null.
+    function findPointing(values, masks) {
+        for (let b = BOX_UNITS; b < BOX_UNITS + 9; b++) {
+            const box = UNITS[b];
+            for (let d = 1; d <= 9; d++) {
+                const bit = 1 << d;
+                const cells = box.filter((i) => !values[i] && masks[i] & bit);
+                if (cells.length < 2) continue;
+
+                const rows = new Set(cells.map((i) => Math.floor(i / 9)));
+                const cols = new Set(cells.map((i) => i % 9));
+                let line = null;
+                if (rows.size === 1) line = UNITS[ROW_UNITS + [...rows][0]];
+                else if (cols.size === 1) line = UNITS[COL_UNITS + [...cols][0]];
+                if (!line) continue;
+
+                const eliminations = line
+                    .filter((i) => !box.includes(i) && !values[i] && masks[i] & bit)
+                    .map((i) => ({ index: i, digit: d }));
+                if (eliminations.length) {
+                    return { technique: "pointing", eliminations };
+                }
+            }
+        }
+
+        for (let u = 0; u < BOX_UNITS; u++) {
+            const line = UNITS[u];
+            for (let d = 1; d <= 9; d++) {
+                const bit = 1 << d;
+                const cells = line.filter((i) => !values[i] && masks[i] & bit);
+                if (cells.length < 2) continue;
+
+                const boxes = new Set(cells.map(boxIndexOf));
+                if (boxes.size !== 1) continue;
+                const box = UNITS[BOX_UNITS + [...boxes][0]];
+
+                const eliminations = box
+                    .filter((i) => !line.includes(i) && !values[i] && masks[i] & bit)
+                    .map((i) => ({ index: i, digit: d }));
+                if (eliminations.length) {
+                    return { technique: "pointing", eliminations };
+                }
+            }
+        }
+        return null;
+    }
+
+    // Naked pair: two cells in a unit with the same two candidates. Those two
+    // digits can be removed from every other cell in the unit.
+    // Returns { technique, eliminations: [{ index, digit }] } or null.
+    function findNakedPair(values, masks) {
+        for (const unit of UNITS) {
+            const cells = unit.filter((i) => !values[i] && popcount(masks[i]) === 2);
+            for (let a = 0; a < cells.length; a++) {
+                for (let b = a + 1; b < cells.length; b++) {
+                    const pair = masks[cells[a]];
+                    if (masks[cells[b]] !== pair) continue;
+
+                    const eliminations = [];
+                    for (const i of unit) {
+                        if (i === cells[a] || i === cells[b]) continue;
+                        if (values[i] || !(masks[i] & pair)) continue;
+                        for (const d of digitsOf(masks[i] & pair)) {
+                            eliminations.push({ index: i, digit: d });
+                        }
+                    }
+                    if (eliminations.length) {
+                        return { technique: "naked-pair", eliminations };
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    // Next logical step: a placement from singles if any, otherwise an
+    // elimination from pointing or naked pairs. Returns null if none applies.
+    function findStep(values, masks) {
+        return (
+            findSingle(values, masks) ||
+            findPointing(values, masks) ||
+            findNakedPair(values, masks) ||
+            null
+        );
+    }
+
+    // Grade computed on candidate-level values. Applies logical steps until
+    // none apply. `rank` and `level` report the hardest technique used.
+    function gradeValues(input) {
+        const values = Uint8Array.from(input); // work on a copy
+        const masks = candidateMasks(values);
+        let steps = 0;
+        let rank = GRADE_RANK.trivial;
+
+        for (;;) {
+            if (hasDeadEnd(values, masks)) {
+                return { level: "invalid", rank: Infinity, steps };
+            }
+            const step = findStep(values, masks);
+            if (!step) break;
+
+            steps++;
+            if (step.eliminations) {
+                for (const e of step.eliminations) masks[e.index] &= ~(1 << e.digit);
+            } else {
+                applyPlacement(values, masks, step.index, step.digit);
+            }
+            rank = Math.max(rank, GRADE_RANK[step.technique]);
+        }
+
+        if (values.every((v) => v !== 0)) {
+            return { level: GRADE_NAMES[rank], rank, steps };
+        }
+        return { level: "advanced", rank: GRADE_RANK.advanced, steps };
+    }
+
     /**
-     * Suggest the next logical move for `board`. Returns an object
-     * { index, cell, digit, technique } where technique is "naked-single" or
-     * "hidden-single", or `null` if the board is complete or needs a harder
-     * technique. Returns `false` if the board has no solution.
+     * Suggest the next logical move for `board`.
+     *
+     * A placement hint is { index, cell, digit, technique } with technique
+     * "naked-single" or "hidden-single". An elimination hint is
+     * { technique, eliminations } with technique "pointing" or "naked-pair"
+     * and eliminations as a list of { index, cell, digit } candidates that
+     * can be removed. Returns `null` if the board is complete or needs a
+     * harder technique, and `false` if the board has no solution.
      */
     sudoku.hint = function (board) {
         assertValid(board);
@@ -462,8 +660,19 @@
         const masks = candidateMasks(values);
         if (hasDeadEnd(values, masks)) return false;
 
-        const step = findSingle(values, masks);
+        const step = findStep(values, masks);
         if (!step) return null;
+
+        if (step.eliminations) {
+            return {
+                technique: step.technique,
+                eliminations: step.eliminations.map((e) => ({
+                    index: e.index,
+                    cell: cellName(e.index),
+                    digit: String(e.digit),
+                })),
+            };
+        }
         return {
             index: step.index,
             cell: cellName(step.index),
@@ -473,40 +682,23 @@
     };
 
     /**
-     * Grade how hard `board` is for logical solving with singles only.
-     * Repeatedly applies naked and hidden singles and reports the hardest
-     * technique needed:
+     * Grade how hard `board` is to solve logically. Applies naked singles,
+     * hidden singles, pointing (box-line reduction) and naked pairs until none
+     * apply, and reports the hardest technique needed:
      *   "trivial"       - the board is already complete
      *   "naked-single"  - solved using naked singles only
-     *   "hidden-single" - solved, but hidden singles were needed
-     *   "advanced"      - singles get stuck; harder techniques are needed
+     *   "hidden-single" - hidden singles were needed
+     *   "pointing"      - pointing / claiming was needed
+     *   "naked-pair"    - naked pairs were needed
+     *   "advanced"      - no technique above can finish the board
      *   "invalid"       - the board has no solution
-     * `steps` is the number of cells filled by singles.
+     * `steps` is the number of logical steps applied.
      * @returns {{level: string, steps: number}}
      */
     sudoku.grade = function (board) {
         assertValid(board);
-        const values = parse(board);
-        let steps = 0;
-        let hardest = null;
-
-        for (;;) {
-            const masks = candidateMasks(values);
-            if (hasDeadEnd(values, masks)) return { level: "invalid", steps };
-
-            const step = findSingle(values, masks);
-            if (!step) break;
-
-            values[step.index] = step.digit;
-            steps++;
-            if (step.technique === "hidden-single") hardest = "hidden-single";
-            else if (hardest === null) hardest = "naked-single";
-        }
-
-        if (values.every((v) => v !== 0)) {
-            return { level: hardest || "trivial", steps };
-        }
-        return { level: "advanced", steps };
+        const { level, steps } = gradeValues(parse(board));
+        return { level, steps };
     };
 
     // -------------------------
