@@ -8,8 +8,8 @@ export type DifficultyName = "easy" | "medium" | "expert" | "master" | "extreme"
 /** Seed for reproducible puzzle generation. */
 export type Seed = number | string;
 
-/** A single logical move suggested by `hint`. */
-export interface Hint {
+/** A cell that a logical move fills with a digit. */
+export interface PlacementHint {
     /** Cell index in row-major order, 0..80. */
     index: number;
     /** Cell name such as "R5C5". */
@@ -19,19 +19,49 @@ export interface Hint {
     technique: "naked-single" | "hidden-single";
 }
 
+/** A candidate that a logical move removes from a cell. */
+export interface Elimination {
+    index: number;
+    cell: string;
+    digit: string;
+}
+
+/** A logical move that removes candidates instead of placing a digit. */
+export interface EliminationHint {
+    technique: "pointing" | "naked-pair";
+    eliminations: Elimination[];
+}
+
+/** A logical move suggested by `hint`. */
+export type Hint = PlacementHint | EliminationHint;
+
+/** Grade levels, from easiest to hardest. */
+export type GradeLevel =
+    | "trivial"
+    | "naked-single"
+    | "hidden-single"
+    | "pointing"
+    | "naked-pair"
+    | "advanced"
+    | "invalid";
+
 /** Result of `grade`. */
 export interface Grade {
     /**
      * - "trivial": already complete
-     * - "naked-single": solved with naked singles only
-     * - "hidden-single": solved, but hidden singles were needed
-     * - "advanced": singles get stuck; harder techniques are needed
+     * - "naked-single" / "hidden-single": solved by singles
+     * - "pointing": pointing or claiming was needed
+     * - "naked-pair": naked pairs were needed
+     * - "advanced": no technique above can finish the board
      * - "invalid": the board has no solution
      */
-    level: "trivial" | "naked-single" | "hidden-single" | "advanced" | "invalid";
-    /** Number of cells filled by singles. */
+    level: GradeLevel;
+    /** Number of logical steps applied. */
     steps: number;
 }
+
+/** Grades accepted by `generate_by_grade`. */
+export type TargetGrade = "naked-single" | "hidden-single" | "pointing" | "naked-pair" | "advanced";
 
 export interface Sudoku {
     readonly DIGITS: "123456789";
@@ -49,6 +79,12 @@ export interface Sudoku {
         unique?: boolean,
         seed?: Seed
     ): string;
+
+    /**
+     * Generate a unique puzzle whose grade is exactly `level`. Throws if no
+     * puzzle with that grade is found; try another seed.
+     */
+    generate_by_grade(level: TargetGrade, seed?: Seed): string;
 
     /** Solve a board. Returns the solution, or `false` if there is none. Throws on malformed boards or fewer than MIN_GIVENS clues. */
     solve(board: string): string | false;
@@ -85,6 +121,7 @@ export const BLANK_BOARD: Sudoku["BLANK_BOARD"];
 export const MIN_GIVENS: Sudoku["MIN_GIVENS"];
 export const DIFFICULTY: Sudoku["DIFFICULTY"];
 export const generate: Sudoku["generate"];
+export const generate_by_grade: Sudoku["generate_by_grade"];
 export const solve: Sudoku["solve"];
 export const validate_board: Sudoku["validate_board"];
 export const validate_solution: Sudoku["validate_solution"];

@@ -135,30 +135,54 @@ Returns `true`, or a string describing the first problem found.
 Like `validate_board`, but also requires every cell to be filled.\
 Returns `true`, or a string describing the problem.
 
+### `sudoku.generate_by_grade(level, seed?)`
+
+Generates a unique puzzle whose grade (see `grade` below) is exactly `level`.
+Accepted levels, from easiest to hardest:
+
+| `level`           | The hardest technique needed                 |
+| ----------------- | -------------------------------------------- |
+| `"naked-single"`  | Naked singles only                           |
+| `"hidden-single"` | Hidden singles                               |
+| `"pointing"`      | Pointing / claiming (box-line reduction)     |
+| `"naked-pair"`    | Naked pairs                                  |
+| `"advanced"`      | None of the above; the puzzle is hard        |
+
+`seed` works as in `generate`. Throws on an unknown level, or if no puzzle of
+that grade is found (try another seed).
+
 ### `sudoku.hint(board)`
 
-Suggests the next move that needs only a single step of logic.\
-Returns `{ index, cell, digit, technique }`, where `cell` is a name such as
-`"R5C5"` and `technique` is `"naked-single"` (a cell with one candidate) or
-`"hidden-single"` (a digit with one possible place in a row, column or box).
+Suggests the next logical move. Two shapes are returned:
+
+-   A **placement**: `{ index, cell, digit, technique }`, where `cell` is a name
+    such as `"R5C5"` and `technique` is `"naked-single"` or `"hidden-single"`.
+-   An **elimination**: `{ technique, eliminations }`, where `technique` is
+    `"pointing"` or `"naked-pair"`, and `eliminations` lists the
+    `{ index, cell, digit }` candidates that can be removed.
+
 Returns `null` if the board is complete or needs a harder technique, and
 `false` if the board has no solution.
 
 ### `sudoku.grade(board)`
 
-Works out how hard a board is for logic with singles only. Repeatedly applies
-naked and hidden singles and returns `{ level, steps }`:
+Works out how hard a board is to solve logically. Applies naked singles,
+hidden singles, pointing (box-line reduction) and naked pairs until none of
+them applies, and returns `{ level, steps }`:
 
-| `level`           | Meaning                                  |
-| ----------------- | ---------------------------------------- |
-| `"trivial"`       | Already complete                         |
-| `"naked-single"`  | Solved with naked singles only           |
-| `"hidden-single"` | Solved, but hidden singles were needed   |
-| `"advanced"`      | Singles get stuck; harder techniques are needed |
-| `"invalid"`       | The board has no solution                |
+| `level`           | Meaning                                       |
+| ----------------- | --------------------------------------------- |
+| `"trivial"`       | Already complete                              |
+| `"naked-single"`  | Solved with naked singles only                |
+| `"hidden-single"` | Hidden singles were needed                    |
+| `"pointing"`      | Pointing or claiming was needed               |
+| `"naked-pair"`    | Naked pairs were needed                       |
+| `"advanced"`      | No technique above can finish the board       |
+| `"invalid"`       | The board has no solution                     |
 
-`steps` is the number of cells filled by singles. The grade is a heuristic: it
-does not detect pairs, pointing or other techniques.
+`steps` is the number of logical steps applied. The grade covers only these
+four techniques, so a board graded `"advanced"` may still be solvable by
+harder methods such as X-wings.
 
 ### `sudoku.is_unique(board)` / `sudoku.count_solutions(board, limit = 2)`
 
@@ -194,11 +218,6 @@ Publishing to npm is automated by `.github/workflows/publish.yml`. It runs when
 a GitHub release is published (the tag must be `v<package.json version>`) and
 can also be started by hand. It uses npm trusted publishing (OIDC), so no npm
 token is stored in the repository.
-
-## Roadmap / TODO
-
--   Generate puzzles that target a grade (e.g. "solvable with naked singles only")
--   Extend grading and hints to pairs, pointing and other techniques
 
 ## Contributing
 

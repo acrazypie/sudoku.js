@@ -5,6 +5,19 @@ This project adheres to *semantic versioning*.
 
 ------------------------------------------------------------------------
 
+## Unreleased
+
+### Added
+
+-   `generate_by_grade(level, seed?)`: generates a unique puzzle whose grade is exactly `level` (`naked-single`, `hidden-single`, `pointing`, `naked-pair` or `advanced`)
+-   `grade()` now also detects pointing (box-line reduction) and naked pairs; new grade levels `pointing` and `naked-pair`
+-   `hint()` can return elimination hints for pointing and naked pairs: `{ technique, eliminations }`
+
+### Changed
+
+-   `grade().steps` counts all logical steps, not only cells filled by singles. Puzzles solved by singles alone report the same number as before.
+-   Puzzles that were `advanced` may now grade as `pointing` or `naked-pair`.
+
 ## 2.1.0
 
 ### Added

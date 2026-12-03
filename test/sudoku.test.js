@@ -261,7 +261,7 @@ describe("grade", () => {
         assert.equal(sudoku.grade(puzzle).level, "hidden-single");
     });
 
-    test("singles getting stuck is graded as advanced", () => {
+    test("no logical technique applies, so the grade is advanced", () => {
         const hard =
             "8..........36......7..9.2...5...7.......457.....1...3...1....68..85...1..9....4..";
         assert.deepEqual(sudoku.grade(hard), { level: "advanced", steps: 0 });
@@ -269,6 +269,69 @@ describe("grade", () => {
 
     test("a board with no solution is graded as invalid", () => {
         assert.equal(sudoku.grade(UNSOLVABLE).level, "invalid");
+    });
+});
+
+// Fill in placement hints until the next hint is an elimination (or none is left).
+function advanceToElimination(puzzle) {
+    let board = puzzle;
+    let h = sudoku.hint(board);
+    while (h && h.index !== undefined) {
+        board = board.slice(0, h.index) + h.digit + board.slice(h.index + 1);
+        h = sudoku.hint(board);
+    }
+    return { board, hint: h };
+}
+
+describe("pointing and naked pairs", () => {
+    test("hint suggests a pointing elimination once singles run out", () => {
+        const puzzle = sudoku.generate_by_grade("pointing", 1);
+        const solved = sudoku.solve(puzzle);
+        const { board, hint: h } = advanceToElimination(puzzle);
+        assert.equal(h.technique, "pointing");
+        assert.ok(h.eliminations.length > 0);
+        for (const e of h.eliminations) {
+            assert.notEqual(solved[e.index], e.digit, `${e.cell} cannot be ${e.digit}`);
+            assert.equal(board[e.index], ".");
+        }
+    });
+
+    test("eliminations from a naked-pair puzzle are sound", () => {
+        const puzzle = sudoku.generate_by_grade("naked-pair", 1);
+        const solved = sudoku.solve(puzzle);
+        const { hint: h } = advanceToElimination(puzzle);
+        assert.ok(h, "a naked-pair puzzle should reach an elimination hint");
+        for (const e of h.eliminations) {
+            assert.notEqual(solved[e.index], e.digit);
+        }
+    });
+
+    test("grade reports pointing and naked-pair when needed", () => {
+        assert.equal(sudoku.grade(sudoku.generate_by_grade("pointing", 1)).level, "pointing");
+        assert.equal(sudoku.grade(sudoku.generate_by_grade("naked-pair", 1)).level, "naked-pair");
+    });
+});
+
+describe("generate_by_grade", () => {
+    for (const level of ["naked-single", "hidden-single", "pointing", "naked-pair", "advanced"]) {
+        test(`${level} puzzles have exactly that grade and a unique solution`, () => {
+            const puzzle = sudoku.generate_by_grade(level, 5);
+            assert.equal(sudoku.validate_board(puzzle), true);
+            assert.equal(sudoku.is_unique(puzzle), true);
+            assert.equal(sudoku.grade(puzzle).level, level);
+        });
+    }
+
+    test("is deterministic for a seed", () => {
+        assert.equal(
+            sudoku.generate_by_grade("pointing", "abc"),
+            sudoku.generate_by_grade("pointing", "abc")
+        );
+    });
+
+    test("rejects unknown and trivial grades", () => {
+        assert.throws(() => sudoku.generate_by_grade("easy"), /Unknown grade/);
+        assert.throws(() => sudoku.generate_by_grade("trivial"), /Unknown grade/);
     });
 });
 
