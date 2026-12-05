@@ -32,3 +32,8 @@ generate("impossible");
 const notAHint: string = hint(puzzle);
 
 export { puzzle, seeded, h, level, solved, valid, count };
+
+// camelCase aliases (2.3.0)
+const aliased: string = sudoku.generateByGrade("naked-single", 1);
+const valid2: true | string = sudoku.validateBoard(puzzle);
+const unique: boolean = sudoku.isUnique(puzzle);

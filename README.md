@@ -65,8 +65,27 @@ console.log(puzzle); // 81 characters, "." for empty cells
 Named imports are also available from the ES module entry point:
 
 ```js
-import { generate, solve, validate_board } from "@acrazypie/sudoku.js";
+import { generate, solve, validateBoard } from "@acrazypie/sudoku.js";
 ```
+
+The API uses camelCase names (`validateBoard`, `generateByGrade`, …). The
+original snake_case names (`validate_board`, `generate_by_grade`, …) still work
+and refer to the same functions.
+
+### Difficulty vs grade
+
+These two settings measure different things, and they are not the same scale:
+
+-   **`difficulty`** (`generate("expert")`) sets the **number of clues**. A puzzle
+    generated as `"expert"` targets 42 givens. It says nothing about which
+    solving techniques the puzzle needs.
+-   **`grade`** (`grade(board)`) measures how hard a puzzle is to solve
+    **logically**: the hardest technique needed (naked singles, hidden singles,
+    pointing, naked pairs, or advanced).
+
+So an `"expert"` puzzle can still grade as `"naked-single"`. When the solving
+technique matters, use `generateByGrade(level)`, which returns a puzzle whose
+grade is exactly `level`.
 
 ### Solve a puzzle
 
@@ -77,10 +96,41 @@ const solved = sudoku.solve(puzzle); // solved board string, or false
 ### Validate a board
 
 ```js
-sudoku.validate_board(puzzle); // true
-sudoku.validate_board("55" + ".".repeat(79)); // "Conflict: digit 5 appears more than once in row 1 (R1C1 and R1C2)"
+sudoku.validateBoard(puzzle); // true
+sudoku.validateBoard("55" + ".".repeat(79)); // "Conflict: digit 5 appears more than once in row 1 (R1C1 and R1C2)"
 
-sudoku.validate_solution(solved); // true only if the board is completely and correctly filled
+sudoku.validateSolution(solved); // true only if the board is completely and correctly filled
+```
+
+### Daily puzzle
+
+Use the date as the seed, so every player gets the same puzzle each day:
+
+```js
+import { generateByGrade } from "@acrazypie/sudoku.js";
+
+const today = new Date().toISOString().slice(0, 10); // "2026-12-05"
+const puzzle = generateByGrade("pointing", today);
+```
+
+`toISOString()` uses UTC. To roll over at local midnight, build the date
+string from local time instead.
+
+`generateByGrade` throws if no puzzle of that grade is found for the seed. If
+that happens, retry with a different seed, for example `today + "-1"`:
+
+```js
+function dailyPuzzle(date = new Date()) {
+    const day = date.toISOString().slice(0, 10);
+    for (const seed of [day, day + "-1", day + "-2"]) {
+        try {
+            return generateByGrade("pointing", seed);
+        } catch {
+            // no puzzle with this grade for this seed; try the next one
+        }
+    }
+    throw new Error("No daily puzzle found for " + day);
+}
 ```
 
 ## API Reference
@@ -124,18 +174,18 @@ Returns the solved 81-character string, or `false` if the board has no
 solution. Throws if the board is malformed or has fewer than
 `sudoku.MIN_GIVENS` (17) clues.
 
-### `sudoku.validate_board(board)`
+### `sudoku.validateBoard(board)`
 
 Checks that the board is well formed: a string of 81 characters, containing only
 `1`–`9`, `.` or `0`, with no digit repeated in any row, column or box.\
 Returns `true`, or a string describing the first problem found.
 
-### `sudoku.validate_solution(board)`
+### `sudoku.validateSolution(board)`
 
-Like `validate_board`, but also requires every cell to be filled.\
+Like `validateBoard`, but also requires every cell to be filled.\
 Returns `true`, or a string describing the problem.
 
-### `sudoku.generate_by_grade(level, seed?)`
+### `sudoku.generateByGrade(level, seed?)`
 
 Generates a unique puzzle whose grade (see `grade` below) is exactly `level`.
 Accepted levels, from easiest to hardest:
@@ -184,17 +234,17 @@ them applies, and returns `{ level, steps }`:
 four techniques, so a board graded `"advanced"` may still be solvable by
 harder methods such as X-wings.
 
-### `sudoku.is_unique(board)` / `sudoku.count_solutions(board, limit = 2)`
+### `sudoku.isUnique(board)` / `sudoku.countSolutions(board, limit = 2)`
 
-`count_solutions` returns the number of solutions, stopping once `limit` is
-reached. `is_unique` returns `true` if the board has exactly one solution.
+`countSolutions` returns the number of solutions, stopping once `limit` is
+reached. `isUnique` returns `true` if the board has exactly one solution.
 Both throw on malformed boards.
 
 ### Helpers
 
--   `sudoku.board_string_to_grid(board)` → 9×9 array of characters
--   `sudoku.board_grid_to_string(grid)` → 81-character string
--   `sudoku.print_board(board)` → prints the board to the console
+-   `sudoku.boardStringToGrid(board)` → 9×9 array of characters
+-   `sudoku.boardGridToString(grid)` → 81-character string
+-   `sudoku.printBoard(board)` → prints the board to the console
 -   Constants: `sudoku.DIGITS`, `sudoku.BLANK_CHAR`, `sudoku.BLANK_BOARD`, `sudoku.MIN_GIVENS`, `sudoku.DIFFICULTY`
 
 ### TypeScript

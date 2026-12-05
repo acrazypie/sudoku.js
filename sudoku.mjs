@@ -13,10 +13,22 @@ export const {
     count_solutions,
     is_unique,
     solve,
+    hint,
+    grade,
     generate,
+    generate_by_grade,
     board_string_to_grid,
     board_grid_to_string,
     print_board,
+    // camelCase aliases (2.3.0)
+    validateBoard,
+    validateSolution,
+    countSolutions,
+    isUnique,
+    generateByGrade,
+    boardStringToGrid,
+    boardGridToString,
+    printBoard,
 } = sudoku;
 
 export default sudoku;
