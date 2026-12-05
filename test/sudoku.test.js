@@ -343,3 +343,36 @@ describe("conversions", () => {
         assert.equal(sudoku.board_grid_to_string(grid), PUZZLE);
     });
 });
+
+describe("camelCase aliases", () => {
+    const pairs = [
+        ["generateByGrade", "generate_by_grade"],
+        ["validateBoard", "validate_board"],
+        ["validateSolution", "validate_solution"],
+        ["countSolutions", "count_solutions"],
+        ["isUnique", "is_unique"],
+        ["boardStringToGrid", "board_string_to_grid"],
+        ["boardGridToString", "board_grid_to_string"],
+        ["printBoard", "print_board"],
+    ];
+
+    for (const [alias, original] of pairs) {
+        test(`${alias} is the same function as ${original}`, () => {
+            assert.equal(sudoku[alias], sudoku[original]);
+            assert.equal(typeof sudoku[alias], "function");
+        });
+    }
+
+    test("aliases behave like the originals", () => {
+        assert.equal(sudoku.validateBoard(PUZZLE), true);
+        assert.equal(sudoku.validateSolution(SOLUTION), true);
+        assert.equal(sudoku.countSolutions(PUZZLE), 1);
+        assert.equal(sudoku.isUnique(PUZZLE), true);
+        assert.equal(sudoku.boardGridToString(sudoku.boardStringToGrid(PUZZLE)), PUZZLE);
+    });
+
+    test("the aliases are not frozen out of the object", () => {
+        assert.ok(Object.isFrozen(sudoku));
+        assert.ok("printBoard" in sudoku);
+    });
+});

@@ -735,5 +735,15 @@
         console.log(out);
     };
 
+    // camelCase aliases (2.3.0). Each is the same function as its snake_case name.
+    sudoku.generateByGrade = sudoku.generate_by_grade;
+    sudoku.validateBoard = sudoku.validate_board;
+    sudoku.validateSolution = sudoku.validate_solution;
+    sudoku.countSolutions = sudoku.count_solutions;
+    sudoku.isUnique = sudoku.is_unique;
+    sudoku.boardStringToGrid = sudoku.board_string_to_grid;
+    sudoku.boardGridToString = sudoku.board_grid_to_string;
+    sudoku.printBoard = sudoku.print_board;
+
     return Object.freeze(sudoku);
 });

@@ -110,6 +110,16 @@ export interface Sudoku {
     board_string_to_grid(board: string): string[][];
     board_grid_to_string(grid: string[][]): string;
     print_board(board: string): void;
+
+    /* camelCase aliases (2.3.0): the same functions as the snake_case names above. */
+    generateByGrade: Sudoku["generate_by_grade"];
+    validateBoard: Sudoku["validate_board"];
+    validateSolution: Sudoku["validate_solution"];
+    countSolutions: Sudoku["count_solutions"];
+    isUnique: Sudoku["is_unique"];
+    boardStringToGrid: Sudoku["board_string_to_grid"];
+    boardGridToString: Sudoku["board_grid_to_string"];
+    printBoard: Sudoku["print_board"];
 }
 
 declare const sudoku: Sudoku;
@@ -132,3 +142,11 @@ export const grade: Sudoku["grade"];
 export const board_string_to_grid: Sudoku["board_string_to_grid"];
 export const board_grid_to_string: Sudoku["board_grid_to_string"];
 export const print_board: Sudoku["print_board"];
+export const generateByGrade: Sudoku["generateByGrade"];
+export const validateBoard: Sudoku["validateBoard"];
+export const validateSolution: Sudoku["validateSolution"];
+export const countSolutions: Sudoku["countSolutions"];
+export const isUnique: Sudoku["isUnique"];
+export const boardStringToGrid: Sudoku["boardStringToGrid"];
+export const boardGridToString: Sudoku["boardGridToString"];
+export const printBoard: Sudoku["printBoard"];

@@ -1,7 +1,22 @@
 # Changelog
 
-All notable changes to **sudoku.js** will be documented in this file.\
+All notable changes to **sudoku.js** will be documented in this file.
 This project adheres to *semantic versioning*.
+
+------------------------------------------------------------------------
+
+## Unreleased
+
+### Added
+
+-   camelCase aliases for the API: `generateByGrade`, `validateBoard`, `validateSolution`, `countSolutions`, `isUnique`, `boardStringToGrid`, `boardGridToString`, `printBoard`. Each is the same function as its snake_case name, which still works.
+-   Named ES module exports for `hint`, `grade` and `generate_by_grade`, plus the camelCase aliases
+-   README: "Difficulty vs grade" section explaining that `difficulty` sets the clue count and `grade` measures logical difficulty
+-   README: daily puzzle example, with a fallback when `generateByGrade` finds no puzzle for a seed
+
+### Changed
+
+-   README examples use the camelCase names
 
 ------------------------------------------------------------------------
 
@@ -37,7 +52,7 @@ This project adheres to *semantic versioning*.
 -   Node.js test suite (`npm test`, built-in test runner)
 -   GitHub Actions workflow that tests and publishes to npm on release
 -   Initial changelog structure
--   Documentation updates reflecting actual API behavior\
+-   Documentation updates reflecting actual API behavior
 -   Clarified difficulty levels (`easy`, `medium`, `expert`, `master`,
     `extreme`)
 
@@ -50,18 +65,11 @@ This project adheres to *semantic versioning*.
 -   Removed the stray `export default` that broke the browser script tag and CommonJS loading
 -   Removed the unused internal helpers (`_search`, `_count_solutions`, `_logical_solve_candidates`, …); the public API is unchanged
 -   Updated `README.md` to describe real generator behavior, validation
-    rules, examples, and internal helper notes\
--   Cleaned up import structure in UI integration\
--   Improved highlight behavior for cell selection and prefilled
-    numbers\
--   Removed duplicated imports and fixed solution initialization order
+    rules, examples, and internal helper notes
 
 ### Fixed
 
--   Incorrect ES module imports\
--   Hover/selection highlight conflicts\
--   Redundant event triggers for prefilled cells\
--   Startup solution computation outside of game start lifecycle
+-   Incorrect ES module imports
 
 ------------------------------------------------------------------------
 
@@ -69,10 +77,10 @@ This project adheres to *semantic versioning*.
 
 ### Added
 
--   Basic Sudoku generator\
--   Sudoku solver using constraint propagation + DFS\
--   Board validation\
--   Candidate logic: `_assign`, `_eliminate`, `_get_candidates_map`\
--   UMD build for browser\
--   Node/CommonJS export\
+-   Basic Sudoku generator
+-   Sudoku solver using constraint propagation + DFS
+-   Board validation
+-   Candidate logic: `_assign`, `_eliminate`, `_get_candidates_map`
+-   UMD build for browser
+-   Node/CommonJS export
 -   Core constants (`BLANK_BOARD`, `DIGITS`)
