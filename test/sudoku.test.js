@@ -312,6 +312,46 @@ describe("pointing and naked pairs", () => {
     });
 });
 
+// Boards where singles have run out and the first elimination is one of the
+// 2.4.0 techniques (found by searching generated puzzles). The board strings
+// are the puzzle after all placements from singles.
+const HIDDEN_PAIR_BOARD =
+    "..34..1.2126793485....2.7.3357.4.618214586937689317254..2....41.......79931874526";
+const X_WING_BOARD =
+    "81.7......9..2...3.5.9..4..16...274...8.7.6...75.9...1.8..69..2.3.2.89.....5.78..";
+
+describe("hidden pairs and X-wings", () => {
+    test("hint suggests a sound hidden-pair elimination", () => {
+        const solved = sudoku.solve(HIDDEN_PAIR_BOARD);
+        const h = sudoku.hint(HIDDEN_PAIR_BOARD);
+        assert.equal(h.technique, "hidden-pair");
+        assert.ok(h.eliminations.length > 0);
+        for (const e of h.eliminations) {
+            assert.notEqual(solved[e.index], e.digit, `${e.cell} cannot be ${e.digit}`);
+            assert.equal(HIDDEN_PAIR_BOARD[e.index], ".");
+        }
+    });
+
+    test("hint suggests a sound X-wing elimination", () => {
+        const solved = sudoku.solve(X_WING_BOARD);
+        const h = sudoku.hint(X_WING_BOARD);
+        assert.equal(h.technique, "x-wing");
+        assert.ok(h.eliminations.length > 0);
+        for (const e of h.eliminations) {
+            assert.notEqual(solved[e.index], e.digit, `${e.cell} cannot be ${e.digit}`);
+        }
+    });
+
+    for (const level of ["hidden-pair", "naked-triple", "x-wing"]) {
+        test(`${level} puzzles have exactly that grade and a unique solution`, () => {
+            const puzzle = sudoku.generate_by_grade(level, 1);
+            assert.equal(sudoku.validate_board(puzzle), true);
+            assert.equal(sudoku.is_unique(puzzle), true);
+            assert.equal(sudoku.grade(puzzle).level, level);
+        });
+    }
+});
+
 describe("generate_by_grade", () => {
     for (const level of ["naked-single", "hidden-single", "pointing", "naked-pair", "advanced"]) {
         test(`${level} puzzles have exactly that grade and a unique solution`, () => {
