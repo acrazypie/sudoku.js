@@ -5,6 +5,22 @@ This project adheres to *semantic versioning*.
 
 ------------------------------------------------------------------------
 
+## 2.4.0
+
+### Added
+
+-   Three new logical techniques, applied after naked pairs and before `advanced`, in this order: `hidden-pair`, `naked-triple`, `x-wing`
+-   `grade()` reports the new levels `hidden-pair`, `naked-triple` and `x-wing`
+-   `hint()` can return elimination hints with technique `hidden-pair`, `naked-triple` or `x-wing`
+-   `generateByGrade()` accepts the levels `hidden-pair`, `naked-triple` and `x-wing`
+
+### Changed
+
+-   Puzzles that needed only these techniques used to grade `advanced`; they now grade with the new level. Puzzles that need no technique still grade `advanced`.
+-   Generation tries up to 300 candidate puzzles for a target grade, up from 50. This only affects seeds that used to fail; seeds that succeeded still return the same puzzle. The rarer levels need the extra attempts.
+
+------------------------------------------------------------------------
+
 ## 2.3.0
 
 ### Added

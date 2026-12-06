@@ -35,7 +35,7 @@
     const BLANK_CHAR = ".";
     const MIN_GIVENS = 17; // fewest clues any unique 9x9 puzzle can have
     const ALL_DIGITS_MASK = 0b1111111110; // bit d (1..9) set = digit d allowed
-    const MAX_GENERATION_ATTEMPTS = 50;
+    const MAX_GENERATION_ATTEMPTS = 300;
 
     // Number of givens for each named difficulty level.
     const DIFFICULTY = Object.freeze({
@@ -53,7 +53,10 @@
         "hidden-single": 2,
         pointing: 3,
         "naked-pair": 4,
-        advanced: 5,
+        "hidden-pair": 5,
+        "naked-triple": 6,
+        "x-wing": 7,
+        advanced: 8,
     });
     const GRADE_NAMES = Object.freeze(Object.keys(GRADE_RANK));
 
@@ -424,7 +427,8 @@
     /**
      * Generate a unique puzzle whose grade is exactly `level`, i.e. the
      * hardest technique needed to solve it is `level`. Accepted levels are
-     * "naked-single", "hidden-single", "pointing", "naked-pair" and "advanced".
+     * "naked-single", "hidden-single", "pointing", "naked-pair", "hidden-pair",
+     * "naked-triple", "x-wing" and "advanced".
      * Clues are removed only while the puzzle stays unique and no harder than
      * `level`. Throws if no puzzle with that grade is found.
      *
@@ -603,13 +607,133 @@
         return null;
     }
 
+    // Hidden pair: two digits whose only places in a unit are the same two
+    // cells. Those cells can hold nothing but the two digits, so any other
+    // candidate in them is removed. Returns { technique, eliminations } or null.
+    function findHiddenPair(values, masks) {
+        for (const unit of UNITS) {
+            const placesOf = [];
+            for (let d = 1; d <= 9; d++) {
+                const bit = 1 << d;
+                placesOf[d] = unit.filter((i) => !values[i] && masks[i] & bit);
+            }
+            for (let d1 = 1; d1 <= 9; d1++) {
+                if (placesOf[d1].length !== 2) continue;
+                for (let d2 = d1 + 1; d2 <= 9; d2++) {
+                    const p1 = placesOf[d1];
+                    const p2 = placesOf[d2];
+                    if (p2.length !== 2 || p1[0] !== p2[0] || p1[1] !== p2[1]) continue;
+
+                    const keep = (1 << d1) | (1 << d2);
+                    const eliminations = [];
+                    for (const i of p1) {
+                        for (const d of digitsOf(masks[i] & ~keep)) {
+                            eliminations.push({ index: i, digit: d });
+                        }
+                    }
+                    if (eliminations.length) {
+                        return { technique: "hidden-pair", eliminations };
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    // Naked triple: three cells in a unit whose candidates together use only
+    // three digits. Those digits can be removed from the other cells in the
+    // unit. Returns { technique, eliminations } or null.
+    function findNakedTriple(values, masks) {
+        for (const unit of UNITS) {
+            const cells = unit.filter(
+                (i) => !values[i] && popcount(masks[i]) >= 2 && popcount(masks[i]) <= 3
+            );
+            for (let a = 0; a < cells.length; a++) {
+                for (let b = a + 1; b < cells.length; b++) {
+                    for (let c = b + 1; c < cells.length; c++) {
+                        const union = masks[cells[a]] | masks[cells[b]] | masks[cells[c]];
+                        if (popcount(union) !== 3) continue;
+
+                        const trio = [cells[a], cells[b], cells[c]];
+                        const eliminations = [];
+                        for (const i of unit) {
+                            if (trio.includes(i) || values[i] || !(masks[i] & union)) continue;
+                            for (const d of digitsOf(masks[i] & union)) {
+                                eliminations.push({ index: i, digit: d });
+                            }
+                        }
+                        if (eliminations.length) {
+                            return { technique: "naked-triple", eliminations };
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    // X-wing: for one digit, two rows whose only places are the same two
+    // columns (or two columns whose only places are the same two rows). The
+    // digit must go to one of those cells in each line, so it can be removed
+    // from the rest of those two columns (or rows).
+    // Returns { technique, eliminations } or null.
+    function findXWing(values, masks) {
+        for (let d = 1; d <= 9; d++) {
+            const bit = 1 << d;
+            for (const orientation of ["rows", "cols"]) {
+                // lineOf(k) gives the 9 cell indices of line k; crossOf(i) gives
+                // the line-position of cell i (its column for rows, row for cols).
+                const lineOf = (k) =>
+                    orientation === "rows"
+                        ? UNITS[ROW_UNITS + k]
+                        : UNITS[COL_UNITS + k];
+                const crossOf = (i) =>
+                    orientation === "rows" ? i % 9 : Math.floor(i / 9);
+
+                const places = [];
+                for (let k = 0; k < 9; k++) {
+                    places[k] = lineOf(k).filter((i) => !values[i] && masks[i] & bit);
+                }
+                for (let a = 0; a < 9; a++) {
+                    if (places[a].length !== 2) continue;
+                    for (let b = a + 1; b < 9; b++) {
+                        if (places[b].length !== 2) continue;
+                        const x1 = crossOf(places[a][0]);
+                        const x2 = crossOf(places[a][1]);
+                        if (crossOf(places[b][0]) !== x1 || crossOf(places[b][1]) !== x2) continue;
+
+                        const eliminations = [];
+                        for (let k = 0; k < 9; k++) {
+                            if (k === a || k === b) continue;
+                            for (const cross of [x1, x2]) {
+                                const i =
+                                    orientation === "rows" ? k * 9 + cross : cross * 9 + k;
+                                if (!values[i] && masks[i] & bit) {
+                                    eliminations.push({ index: i, digit: d });
+                                }
+                            }
+                        }
+                        if (eliminations.length) {
+                            return { technique: "x-wing", eliminations };
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     // Next logical step: a placement from singles if any, otherwise an
-    // elimination from pointing or naked pairs. Returns null if none applies.
+    // elimination from the first technique (in difficulty order) that applies.
+    // Returns null if none applies.
     function findStep(values, masks) {
         return (
             findSingle(values, masks) ||
             findPointing(values, masks) ||
             findNakedPair(values, masks) ||
+            findHiddenPair(values, masks) ||
+            findNakedTriple(values, masks) ||
+            findXWing(values, masks) ||
             null
         );
     }
@@ -649,7 +773,8 @@
      *
      * A placement hint is { index, cell, digit, technique } with technique
      * "naked-single" or "hidden-single". An elimination hint is
-     * { technique, eliminations } with technique "pointing" or "naked-pair"
+     * { technique, eliminations } with technique "pointing", "naked-pair",
+     * "hidden-pair", "naked-triple" or "x-wing"
      * and eliminations as a list of { index, cell, digit } candidates that
      * can be removed. Returns `null` if the board is complete or needs a
      * harder technique, and `false` if the board has no solution.
@@ -683,13 +808,17 @@
 
     /**
      * Grade how hard `board` is to solve logically. Applies naked singles,
-     * hidden singles, pointing (box-line reduction) and naked pairs until none
-     * apply, and reports the hardest technique needed:
+     * hidden singles, pointing (box-line reduction), naked pairs, hidden
+     * pairs, naked triples and X-wings until none apply, and reports the
+     * hardest technique needed:
      *   "trivial"       - the board is already complete
      *   "naked-single"  - solved using naked singles only
      *   "hidden-single" - hidden singles were needed
      *   "pointing"      - pointing / claiming was needed
      *   "naked-pair"    - naked pairs were needed
+     *   "hidden-pair"   - hidden pairs were needed
+     *   "naked-triple"  - naked triples were needed
+     *   "x-wing"        - X-wings were needed
      *   "advanced"      - no technique above can finish the board
      *   "invalid"       - the board has no solution
      * `steps` is the number of logical steps applied.

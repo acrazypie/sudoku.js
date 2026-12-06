@@ -81,7 +81,7 @@ These two settings measure different things, and they are not the same scale:
     solving techniques the puzzle needs.
 -   **`grade`** (`grade(board)`) measures how hard a puzzle is to solve
     **logically**: the hardest technique needed (naked singles, hidden singles,
-    pointing, naked pairs, or advanced).
+    pointing, naked pairs, hidden pairs, naked triples, X-wings, or advanced).
 
 So an `"expert"` puzzle can still grade as `"naked-single"`. When the solving
 technique matters, use `generateByGrade(level)`, which returns a puzzle whose
@@ -196,10 +196,14 @@ Accepted levels, from easiest to hardest:
 | `"hidden-single"` | Hidden singles                               |
 | `"pointing"`      | Pointing / claiming (box-line reduction)     |
 | `"naked-pair"`    | Naked pairs                                  |
+| `"hidden-pair"`   | Hidden pairs                                 |
+| `"naked-triple"`  | Naked triples                                |
+| `"x-wing"`        | X-wings                                      |
 | `"advanced"`      | None of the above; the puzzle is hard        |
 
 `seed` works as in `generate`. Throws on an unknown level, or if no puzzle of
-that grade is found (try another seed).
+that grade is found (try another seed). The rarer levels (`"naked-triple"`,
+`"x-wing"`) need more searching, so a seed is more likely to fail for them.
 
 ### `sudoku.hint(board)`
 
@@ -208,7 +212,8 @@ Suggests the next logical move. Two shapes are returned:
 -   A **placement**: `{ index, cell, digit, technique }`, where `cell` is a name
     such as `"R5C5"` and `technique` is `"naked-single"` or `"hidden-single"`.
 -   An **elimination**: `{ technique, eliminations }`, where `technique` is
-    `"pointing"` or `"naked-pair"`, and `eliminations` lists the
+    `"pointing"`, `"naked-pair"`, `"hidden-pair"`, `"naked-triple"` or
+    `"x-wing"`, and `eliminations` lists the
     `{ index, cell, digit }` candidates that can be removed.
 
 Returns `null` if the board is complete or needs a harder technique, and
@@ -217,8 +222,9 @@ Returns `null` if the board is complete or needs a harder technique, and
 ### `sudoku.grade(board)`
 
 Works out how hard a board is to solve logically. Applies naked singles,
-hidden singles, pointing (box-line reduction) and naked pairs until none of
-them applies, and returns `{ level, steps }`:
+hidden singles, pointing (box-line reduction), naked pairs, hidden pairs,
+naked triples and X-wings until none of them applies, and returns
+`{ level, steps }`:
 
 | `level`           | Meaning                                       |
 | ----------------- | --------------------------------------------- |
@@ -227,12 +233,15 @@ them applies, and returns `{ level, steps }`:
 | `"hidden-single"` | Hidden singles were needed                    |
 | `"pointing"`      | Pointing or claiming was needed               |
 | `"naked-pair"`    | Naked pairs were needed                       |
+| `"hidden-pair"`   | Hidden pairs were needed                      |
+| `"naked-triple"`  | Naked triples were needed                     |
+| `"x-wing"`        | X-wings were needed                           |
 | `"advanced"`      | No technique above can finish the board       |
 | `"invalid"`       | The board has no solution                     |
 
 `steps` is the number of logical steps applied. The grade covers only these
-four techniques, so a board graded `"advanced"` may still be solvable by
-harder methods such as X-wings.
+techniques, so a board graded `"advanced"` may still be solvable by harder
+methods (for example, chains or the fish techniques beyond X-wing).
 
 ### `sudoku.isUnique(board)` / `sudoku.countSolutions(board, limit = 2)`
 

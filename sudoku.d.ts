@@ -28,7 +28,7 @@ export interface Elimination {
 
 /** A logical move that removes candidates instead of placing a digit. */
 export interface EliminationHint {
-    technique: "pointing" | "naked-pair";
+    technique: "pointing" | "naked-pair" | "hidden-pair" | "naked-triple" | "x-wing";
     eliminations: Elimination[];
 }
 
@@ -42,6 +42,9 @@ export type GradeLevel =
     | "hidden-single"
     | "pointing"
     | "naked-pair"
+    | "hidden-pair"
+    | "naked-triple"
+    | "x-wing"
     | "advanced"
     | "invalid";
 
@@ -52,6 +55,9 @@ export interface Grade {
      * - "naked-single" / "hidden-single": solved by singles
      * - "pointing": pointing or claiming was needed
      * - "naked-pair": naked pairs were needed
+     * - "hidden-pair": hidden pairs were needed
+     * - "naked-triple": naked triples were needed
+     * - "x-wing": X-wings were needed
      * - "advanced": no technique above can finish the board
      * - "invalid": the board has no solution
      */
@@ -61,7 +67,15 @@ export interface Grade {
 }
 
 /** Grades accepted by `generate_by_grade`. */
-export type TargetGrade = "naked-single" | "hidden-single" | "pointing" | "naked-pair" | "advanced";
+export type TargetGrade =
+    | "naked-single"
+    | "hidden-single"
+    | "pointing"
+    | "naked-pair"
+    | "hidden-pair"
+    | "naked-triple"
+    | "x-wing"
+    | "advanced";
 
 export interface Sudoku {
     readonly DIGITS: "123456789";

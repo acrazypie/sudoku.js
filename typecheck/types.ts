@@ -10,6 +10,8 @@ const h: Hint | null | false = hint(puzzle);
 const g: Grade = sudoku.grade(puzzle);
 const level: Grade["level"] = g.level;
 const targeted: string = sudoku.generate_by_grade("pointing", 7);
+const xwing: string = sudoku.generate_by_grade("x-wing", 7);
+const level2: Grade["level"] = "hidden-pair";
 
 // a placement hint has a cell and digit; an elimination hint has a list
 if (h && "eliminations" in h) {
