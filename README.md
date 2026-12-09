@@ -8,7 +8,7 @@ _A Sudoku puzzle generator, solver & validator for JavaScript_
 
 [![npm](https://img.shields.io/badge/npm-CB3837?logo=npm&logoColor=fff)](https://www.npmjs.com/package/@acrazypie/sudoku.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Issues](https://img.shields.io/github/issues/acrazypie/sudoku.js)](https://github.com/acrazypie/sudoku.js/issues)
+[![Issues](https://img.shields.io/github/issues/egenesi0/sudoku.js)](https://github.com/egenesi0/sudoku.js/issues)
 
 ## Overview
 

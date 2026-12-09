@@ -32,7 +32,7 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/acrazypie/sudoku.js.git"
+        "url": "git+https://github.com/egenesi0/sudoku.js.git"
     },
     "keywords": [
         "sudoku",
@@ -43,9 +43,9 @@
     "author": "Elisa",
     "license": "MIT",
     "bugs": {
-        "url": "https://github.com/acrazypie/sudoku.js/issues"
+        "url": "https://github.com/egenesi0/sudoku.js/issues"
     },
-    "homepage": "https://github.com/acrazypie/sudoku.js#readme",
+    "homepage": "https://github.com/egenesi0/sudoku.js#readme",
     "devDependencies": {
         "@commitlint/cli": "^20.1.0",
         "@commitlint/config-conventional": "^20.0.0",
