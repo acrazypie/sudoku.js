@@ -10,64 +10,64 @@ const SOLUTION =
 
 const givens = (board) => [...board].filter((c) => c !== ".").length;
 
-describe("validate_board", () => {
+describe("validateBoard", () => {
     test("accepts a well-formed puzzle", () => {
-        assert.equal(sudoku.validate_board(PUZZLE), true);
+        assert.equal(sudoku.validateBoard(PUZZLE), true);
     });
 
     test("accepts an empty board", () => {
-        assert.equal(sudoku.validate_board(sudoku.BLANK_BOARD), true);
+        assert.equal(sudoku.validateBoard(sudoku.BLANK_BOARD), true);
     });
 
     test("accepts 0 as an empty cell", () => {
-        assert.equal(sudoku.validate_board(PUZZLE.replaceAll(".", "0")), true);
+        assert.equal(sudoku.validateBoard(PUZZLE.replaceAll(".", "0")), true);
     });
 
     test("rejects wrong length", () => {
-        assert.match(sudoku.validate_board(PUZZLE.slice(1)), /Invalid board size/);
+        assert.match(sudoku.validateBoard(PUZZLE.slice(1)), /Invalid board size/);
     });
 
     test("rejects invalid characters", () => {
         const bad = "x" + PUZZLE.slice(1);
-        assert.match(sudoku.validate_board(bad), /Invalid board character.*index 0/);
+        assert.match(sudoku.validateBoard(bad), /Invalid board character.*index 0/);
     });
 
     test("rejects duplicate digits in a row", () => {
         // two 5s in row 1
         const bad = "55" + PUZZLE.slice(2);
-        assert.match(sudoku.validate_board(bad), /Conflict: digit 5 .*row 1/);
+        assert.match(sudoku.validateBoard(bad), /Conflict: digit 5 .*row 1/);
     });
 
     test("rejects duplicate digits in a column", () => {
         // 5 at R1C1 and R4C1: same column, different rows and boxes
         const bad = "5" + ".".repeat(26) + "5" + ".".repeat(53);
-        assert.match(sudoku.validate_board(bad), /Conflict: digit 5 .*column 1/);
+        assert.match(sudoku.validateBoard(bad), /Conflict: digit 5 .*column 1/);
     });
 
     test("rejects duplicate digits in a box", () => {
         // 5 at R1C1 and R2C2: same box, different rows and columns
         const bad = "5" + ".".repeat(9) + "5" + ".".repeat(70);
-        assert.match(sudoku.validate_board(bad), /Conflict: digit 5 .*box 1/);
+        assert.match(sudoku.validateBoard(bad), /Conflict: digit 5 .*box 1/);
     });
 
     test("rejects non-string input", () => {
-        assert.match(sudoku.validate_board(null), /must be a string|Empty/);
-        assert.match(sudoku.validate_board(12345), /must be a string/);
+        assert.match(sudoku.validateBoard(null), /must be a string|Empty/);
+        assert.match(sudoku.validateBoard(12345), /must be a string/);
     });
 });
 
-describe("validate_solution", () => {
+describe("validateSolution", () => {
     test("accepts a complete valid grid", () => {
-        assert.equal(sudoku.validate_solution(SOLUTION), true);
+        assert.equal(sudoku.validateSolution(SOLUTION), true);
     });
 
     test("rejects a puzzle with blanks", () => {
-        assert.match(sudoku.validate_solution(PUZZLE), /incomplete/);
+        assert.match(sudoku.validateSolution(PUZZLE), /incomplete/);
     });
 
     test("rejects a full grid with a conflict", () => {
         const bad = "11" + SOLUTION.slice(2);
-        assert.match(sudoku.validate_solution(bad), /Conflict/);
+        assert.match(sudoku.validateSolution(bad), /Conflict/);
     });
 });
 
@@ -83,7 +83,7 @@ describe("solve", () => {
         board = board.slice(0, 17) + "9" + board.slice(18); // R2C9 = 9
         for (let i = 27; i < 81 && givens(board) < sudoku.MIN_GIVENS; i++) {
             const candidate = board.slice(0, i) + SOLUTION[i] + board.slice(i + 1);
-            if (sudoku.validate_board(candidate) === true) board = candidate;
+            if (sudoku.validateBoard(candidate) === true) board = candidate;
         }
         assert.ok(givens(board) >= sudoku.MIN_GIVENS);
         assert.equal(sudoku.solve(board), false);
@@ -99,17 +99,17 @@ describe("solve", () => {
 });
 
 describe("solution counting", () => {
-    test("is_unique is true for the example puzzle", () => {
-        assert.equal(sudoku.is_unique(PUZZLE), true);
+    test("isUnique is true for the example puzzle", () => {
+        assert.equal(sudoku.isUnique(PUZZLE), true);
     });
 
-    test("is_unique is false for an empty board", () => {
-        assert.equal(sudoku.is_unique(sudoku.BLANK_BOARD), false);
+    test("isUnique is false for an empty board", () => {
+        assert.equal(sudoku.isUnique(sudoku.BLANK_BOARD), false);
     });
 
-    test("count_solutions stops at the limit", () => {
-        assert.equal(sudoku.count_solutions(sudoku.BLANK_BOARD, 2), 2);
-        assert.equal(sudoku.count_solutions(PUZZLE, 5), 1);
+    test("countSolutions stops at the limit", () => {
+        assert.equal(sudoku.countSolutions(sudoku.BLANK_BOARD, 2), 2);
+        assert.equal(sudoku.countSolutions(PUZZLE, 5), 1);
     });
 });
 
@@ -119,8 +119,8 @@ describe("generate", () => {
             for (let k = 0; k < 5; k++) {
                 const puzzle = sudoku.generate(name);
                 assert.equal(puzzle.length, 81);
-                assert.equal(sudoku.validate_board(puzzle), true);
-                assert.equal(sudoku.is_unique(puzzle), true);
+                assert.equal(sudoku.validateBoard(puzzle), true);
+                assert.equal(sudoku.isUnique(puzzle), true);
                 assert.ok(givens(puzzle) >= target, `got ${givens(puzzle)} givens`);
                 assert.ok(givens(puzzle) <= 81);
             }
@@ -130,7 +130,7 @@ describe("generate", () => {
     test("the generated puzzle is solvable to a valid solution", () => {
         const puzzle = sudoku.generate("medium");
         const solved = sudoku.solve(puzzle);
-        assert.equal(sudoku.validate_solution(solved), true);
+        assert.equal(sudoku.validateSolution(solved), true);
         for (let i = 0; i < 81; i++) {
             if (puzzle[i] !== ".") assert.equal(puzzle[i], solved[i]);
         }
@@ -178,8 +178,8 @@ describe("seeded generation", () => {
 
     test("seeded puzzles are still valid and unique", () => {
         const puzzle = sudoku.generate("master", true, 7);
-        assert.equal(sudoku.validate_board(puzzle), true);
-        assert.equal(sudoku.is_unique(puzzle), true);
+        assert.equal(sudoku.validateBoard(puzzle), true);
+        assert.equal(sudoku.isUnique(puzzle), true);
     });
 
     test("unseeded generation is still random", () => {
@@ -199,7 +199,7 @@ const UNSOLVABLE =
         board = board.slice(0, 17) + "9" + board.slice(18);
         for (let i = 27; i < 81 && givens(board) < sudoku.MIN_GIVENS; i++) {
             const candidate = board.slice(0, i) + SOLUTION[i] + board.slice(i + 1);
-            if (sudoku.validate_board(candidate) === true) board = candidate;
+            if (sudoku.validateBoard(candidate) === true) board = candidate;
         }
         return board;
     })();
@@ -285,7 +285,7 @@ function advanceToElimination(puzzle) {
 
 describe("pointing and naked pairs", () => {
     test("hint suggests a pointing elimination once singles run out", () => {
-        const puzzle = sudoku.generate_by_grade("pointing", 1);
+        const puzzle = sudoku.generateByGrade("pointing", 1);
         const solved = sudoku.solve(puzzle);
         const { board, hint: h } = advanceToElimination(puzzle);
         assert.equal(h.technique, "pointing");
@@ -297,7 +297,7 @@ describe("pointing and naked pairs", () => {
     });
 
     test("eliminations from a naked-pair puzzle are sound", () => {
-        const puzzle = sudoku.generate_by_grade("naked-pair", 1);
+        const puzzle = sudoku.generateByGrade("naked-pair", 1);
         const solved = sudoku.solve(puzzle);
         const { hint: h } = advanceToElimination(puzzle);
         assert.ok(h, "a naked-pair puzzle should reach an elimination hint");
@@ -307,8 +307,8 @@ describe("pointing and naked pairs", () => {
     });
 
     test("grade reports pointing and naked-pair when needed", () => {
-        assert.equal(sudoku.grade(sudoku.generate_by_grade("pointing", 1)).level, "pointing");
-        assert.equal(sudoku.grade(sudoku.generate_by_grade("naked-pair", 1)).level, "naked-pair");
+        assert.equal(sudoku.grade(sudoku.generateByGrade("pointing", 1)).level, "pointing");
+        assert.equal(sudoku.grade(sudoku.generateByGrade("naked-pair", 1)).level, "naked-pair");
     });
 });
 
@@ -344,66 +344,81 @@ describe("hidden pairs and X-wings", () => {
 
     for (const level of ["hidden-pair", "naked-triple", "x-wing"]) {
         test(`${level} puzzles have exactly that grade and a unique solution`, () => {
-            const puzzle = sudoku.generate_by_grade(level, 1);
-            assert.equal(sudoku.validate_board(puzzle), true);
-            assert.equal(sudoku.is_unique(puzzle), true);
+            const puzzle = sudoku.generateByGrade(level, 1);
+            assert.equal(sudoku.validateBoard(puzzle), true);
+            assert.equal(sudoku.isUnique(puzzle), true);
             assert.equal(sudoku.grade(puzzle).level, level);
         });
     }
 });
 
-describe("generate_by_grade", () => {
+describe("generateByGrade", () => {
     for (const level of ["naked-single", "hidden-single", "pointing", "naked-pair", "advanced"]) {
         test(`${level} puzzles have exactly that grade and a unique solution`, () => {
-            const puzzle = sudoku.generate_by_grade(level, 5);
-            assert.equal(sudoku.validate_board(puzzle), true);
-            assert.equal(sudoku.is_unique(puzzle), true);
+            const puzzle = sudoku.generateByGrade(level, 5);
+            assert.equal(sudoku.validateBoard(puzzle), true);
+            assert.equal(sudoku.isUnique(puzzle), true);
             assert.equal(sudoku.grade(puzzle).level, level);
         });
     }
 
     test("is deterministic for a seed", () => {
         assert.equal(
-            sudoku.generate_by_grade("pointing", "abc"),
-            sudoku.generate_by_grade("pointing", "abc")
+            sudoku.generateByGrade("pointing", "abc"),
+            sudoku.generateByGrade("pointing", "abc")
         );
     });
 
     test("rejects unknown and trivial grades", () => {
-        assert.throws(() => sudoku.generate_by_grade("easy"), /Unknown grade/);
-        assert.throws(() => sudoku.generate_by_grade("trivial"), /Unknown grade/);
+        assert.throws(() => sudoku.generateByGrade("easy"), /Unknown grade/);
+        assert.throws(() => sudoku.generateByGrade("trivial"), /Unknown grade/);
     });
 });
 
 describe("conversions", () => {
     test("grid round-trip", () => {
-        const grid = sudoku.board_string_to_grid(PUZZLE);
+        const grid = sudoku.boardStringToGrid(PUZZLE);
         assert.equal(grid.length, 9);
         assert.equal(grid[0].length, 9);
-        assert.equal(sudoku.board_grid_to_string(grid), PUZZLE);
+        assert.equal(sudoku.boardGridToString(grid), PUZZLE);
     });
 });
 
-describe("camelCase aliases", () => {
-    const pairs = [
-        ["generateByGrade", "generate_by_grade"],
-        ["validateBoard", "validate_board"],
-        ["validateSolution", "validate_solution"],
-        ["countSolutions", "count_solutions"],
-        ["isUnique", "is_unique"],
-        ["boardStringToGrid", "board_string_to_grid"],
-        ["boardGridToString", "board_grid_to_string"],
-        ["printBoard", "print_board"],
+describe("camelCase API (3.0.0)", () => {
+    const camelNames = [
+        "generateByGrade",
+        "validateBoard",
+        "validateSolution",
+        "countSolutions",
+        "isUnique",
+        "boardStringToGrid",
+        "boardGridToString",
+        "printBoard",
+    ];
+    const removedSnakeNames = [
+        "generate_by_grade",
+        "validate_board",
+        "validate_solution",
+        "count_solutions",
+        "is_unique",
+        "board_string_to_grid",
+        "board_grid_to_string",
+        "print_board",
     ];
 
-    for (const [alias, original] of pairs) {
-        test(`${alias} is the same function as ${original}`, () => {
-            assert.equal(sudoku[alias], sudoku[original]);
-            assert.equal(typeof sudoku[alias], "function");
+    for (const name of camelNames) {
+        test(`${name} is a function`, () => {
+            assert.equal(typeof sudoku[name], "function");
         });
     }
 
-    test("aliases behave like the originals", () => {
+    for (const name of removedSnakeNames) {
+        test(`${name} is no longer exported (removed in 3.0.0)`, () => {
+            assert.equal(sudoku[name], undefined);
+        });
+    }
+
+    test("the camelCase functions work", () => {
         assert.equal(sudoku.validateBoard(PUZZLE), true);
         assert.equal(sudoku.validateSolution(SOLUTION), true);
         assert.equal(sudoku.countSolutions(PUZZLE), 1);
@@ -411,8 +426,7 @@ describe("camelCase aliases", () => {
         assert.equal(sudoku.boardGridToString(sudoku.boardStringToGrid(PUZZLE)), PUZZLE);
     });
 
-    test("the aliases are not frozen out of the object", () => {
+    test("the API object is still frozen", () => {
         assert.ok(Object.isFrozen(sudoku));
-        assert.ok("printBoard" in sudoku);
     });
 });

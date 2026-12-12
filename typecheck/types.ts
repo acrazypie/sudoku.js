@@ -9,8 +9,8 @@ const seeded: string = sudoku.generate(40, false, seed);
 const h: Hint | null | false = hint(puzzle);
 const g: Grade = sudoku.grade(puzzle);
 const level: Grade["level"] = g.level;
-const targeted: string = sudoku.generate_by_grade("pointing", 7);
-const xwing: string = sudoku.generate_by_grade("x-wing", 7);
+const targeted: string = sudoku.generateByGrade("pointing", 7);
+const xwing: string = sudoku.generateByGrade("x-wing", 7);
 const level2: Grade["level"] = "hidden-pair";
 
 // a placement hint has a cell and digit; an elimination hint has a list
@@ -21,11 +21,11 @@ if (h && "eliminations" in h) {
 }
 
 // @ts-expect-error "easy" is a difficulty name, not a target grade
-sudoku.generate_by_grade("easy");
+sudoku.generateByGrade("easy");
 
 const solved: string | false = sudoku.solve(puzzle);
-const valid: true | string = sudoku.validate_board(puzzle);
-const count: number = sudoku.count_solutions(puzzle, 2);
+const valid: true | string = sudoku.validateBoard(puzzle);
+const count: number = sudoku.countSolutions(puzzle, 2);
 
 // @ts-expect-error unknown difficulty names are rejected at compile time
 generate("impossible");

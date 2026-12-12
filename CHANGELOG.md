@@ -5,6 +5,31 @@ This project adheres to *semantic versioning*.
 
 ------------------------------------------------------------------------
 
+## 3.0.0
+
+### Removed (breaking)
+
+-   The snake_case names from 2.x are gone. Use the camelCase names instead:
+
+    | Removed (2.x)            | Use instead          |
+    | ------------------------ | -------------------- |
+    | `validate_board`         | `validateBoard`      |
+    | `validate_solution`      | `validateSolution`   |
+    | `count_solutions`        | `countSolutions`     |
+    | `is_unique`              | `isUnique`           |
+    | `generate_by_grade`      | `generateByGrade`    |
+    | `board_string_to_grid`   | `boardStringToGrid`  |
+    | `board_grid_to_string`   | `boardGridToString`  |
+    | `print_board`            | `printBoard`         |
+
+-   The same names are removed from the ES module named exports and from the TypeScript declarations.
+
+### Migration
+
+Rename the calls, for example `sudoku.validate_board(board)` becomes `sudoku.validateBoard(board)`. The functions take the same arguments and return the same values.
+
+------------------------------------------------------------------------
+
 ## 2.4.0
 
 ### Added

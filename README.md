@@ -69,8 +69,8 @@ import { generate, solve, validateBoard } from "@acrazypie/sudoku.js";
 ```
 
 The API uses camelCase names (`validateBoard`, `generateByGrade`, …). The
-original snake_case names (`validate_board`, `generate_by_grade`, …) still work
-and refer to the same functions.
+snake_case names from 2.x (`validate_board`, `generate_by_grade`, …) were
+removed in 3.0.0; see the CHANGELOG for the migration.
 
 ### Difficulty vs grade
 
