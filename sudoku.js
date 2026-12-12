@@ -37,13 +37,13 @@
     const ALL_DIGITS_MASK = 0b1111111110; // bit d (1..9) set = digit d allowed
     const MAX_GENERATION_ATTEMPTS = 300;
 
-    // Number of givens for each named difficulty level.
+    // Grade each named difficulty level generates (see generateByGrade).
     const DIFFICULTY = Object.freeze({
-        easy: 62,
-        medium: 52,
-        expert: 42,
-        master: 32,
-        extreme: 22,
+        easy: "naked-single",
+        medium: "hidden-single",
+        expert: "pointing",
+        master: "naked-pair",
+        extreme: "advanced",
     });
 
     // Grade levels, ordered from easiest to hardest.
@@ -368,18 +368,18 @@
     /**
      * Generate a puzzle.
      *
-     * @param {string|number} [difficulty="easy"] one of the DIFFICULTY names
-     *        (easy, medium, expert, master, extreme) or a number of givens
-     *        between MIN_GIVENS and 81.
-     * @param {boolean} [unique=true] when true, every removed clue must keep
-     *        the puzzle's solution unique. The target number of givens may then
-     *        not be reachable, in which case the puzzle keeps more clues.
+     * @param {string|number} [difficulty="easy"] a level name (easy, medium,
+     *        expert, master, extreme), which generates a puzzle of the grade
+     *        in DIFFICULTY, or a number of givens between MIN_GIVENS and 81.
+     * @param {boolean} [unique=true] for a number of givens: when true, every
+     *        removed clue must keep the puzzle's solution unique, so the target
+     *        may not be reachable. Level names always give unique puzzles, so
+     *        unique=false with a level name throws.
      * @param {number|string} [seed] optional seed. The same seed, difficulty and
      *        unique flag always produce the same puzzle. Omit it for a random puzzle.
      * @returns {string} an 81-character puzzle string
      */
     sudoku.generate = function (difficulty = "easy", unique = true, seed) {
-        let target;
         if (typeof difficulty === "string") {
             if (!Object.prototype.hasOwnProperty.call(DIFFICULTY, difficulty)) {
                 throw new Error(
@@ -390,14 +390,19 @@
                         ", or a number of givens."
                 );
             }
-            target = DIFFICULTY[difficulty];
-        } else if (Number.isInteger(difficulty)) {
-            target = difficulty;
-        } else {
+            if (!unique) {
+                throw new TypeError(
+                    "unique=false is only supported with a number of givens, not a level name."
+                );
+            }
+            return generateGraded(DIFFICULTY[difficulty], seed);
+        }
+        if (!Number.isInteger(difficulty)) {
             throw new TypeError(
                 "Difficulty must be a level name or an integer number of givens."
             );
         }
+        let target = difficulty;
         target = Math.min(SIZE, Math.max(MIN_GIVENS, target));
 
         const rng = makeRng(seed);
@@ -437,6 +442,11 @@
      * @returns {string} an 81-character puzzle string
      */
     sudoku.generateByGrade = function (level, seed) {
+        return generateGraded(level, seed);
+    };
+
+    // Shared by generateByGrade and the named levels of generate().
+    function generateGraded(level, seed) {
         const limit = GRADE_RANK[level];
         if (typeof limit !== "number" || level === "trivial") {
             throw new Error(
@@ -468,7 +478,7 @@
         throw new Error(
             "Could not generate a '" + level + "' puzzle. Try another seed."
         );
-    };
+    }
 
     // -------------------------
     // Logical steps: candidate elimination and placement

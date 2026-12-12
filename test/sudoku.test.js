@@ -114,18 +114,21 @@ describe("solution counting", () => {
 });
 
 describe("generate", () => {
-    for (const [name, target] of Object.entries(sudoku.DIFFICULTY)) {
-        test(`${name} puzzle is valid, unique and has at least ${target} givens`, () => {
+    for (const [name, grade] of Object.entries(sudoku.DIFFICULTY)) {
+        test(`${name} puzzle is valid, unique and has grade ${grade}`, () => {
             for (let k = 0; k < 5; k++) {
-                const puzzle = sudoku.generate(name);
+                const puzzle = sudoku.generate(name, true, k);
                 assert.equal(puzzle.length, 81);
                 assert.equal(sudoku.validateBoard(puzzle), true);
                 assert.equal(sudoku.isUnique(puzzle), true);
-                assert.ok(givens(puzzle) >= target, `got ${givens(puzzle)} givens`);
-                assert.ok(givens(puzzle) <= 81);
+                assert.equal(sudoku.grade(puzzle).level, grade);
             }
         });
     }
+
+    test("level names reject unique=false", () => {
+        assert.throws(() => sudoku.generate("easy", false), /unique=false/);
+    });
 
     test("the generated puzzle is solvable to a valid solution", () => {
         const puzzle = sudoku.generate("medium");
@@ -142,7 +145,7 @@ describe("generate", () => {
     });
 
     test("default difficulty is easy", () => {
-        assert.ok(givens(sudoku.generate()) >= sudoku.DIFFICULTY.easy);
+        assert.equal(sudoku.grade(sudoku.generate()).level, sudoku.DIFFICULTY.easy);
     });
 
     test("rejects unknown difficulty names", () => {
@@ -216,10 +219,10 @@ describe("hint", () => {
 
     test("every hint agrees with the solution", () => {
         for (let seed = 0; seed < 50; seed++) {
-            const puzzle = sudoku.generate("expert", true, seed);
+            const puzzle = sudoku.generate(42, true, seed);
             const solved = sudoku.solve(puzzle);
             const h = sudoku.hint(puzzle);
-            assert.ok(h, "expert puzzles should have a single-step hint");
+            assert.ok(h, "42-given puzzles should have a single-step hint");
             assert.equal(solved[h.index], h.digit);
             assert.equal(puzzle[h.index], ".");
         }
@@ -257,7 +260,7 @@ describe("grade", () => {
     });
 
     test("a puzzle that needs hidden singles is graded as such", () => {
-        const puzzle = sudoku.generate("extreme", true, 1);
+        const puzzle = sudoku.generate("medium", true, 1);
         assert.equal(sudoku.grade(puzzle).level, "hidden-single");
     });
 

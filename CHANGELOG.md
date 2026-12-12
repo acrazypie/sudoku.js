@@ -24,6 +24,21 @@ This project adheres to *semantic versioning*.
 
 -   The same names are removed from the ES module named exports and from the TypeScript declarations.
 
+### Changed (breaking)
+
+-   Named difficulty levels generate a puzzle of a grade instead of a number of clues. `DIFFICULTY` maps each name to its grade:
+
+    | Level     | 2.x target givens | 3.0.0 grade       |
+    | --------- | ----------------- | ----------------- |
+    | `easy`    | 62                | `naked-single`    |
+    | `medium`  | 52                | `hidden-single`   |
+    | `expert`  | 42                | `pointing`        |
+    | `master`  | 32                | `naked-pair`      |
+    | `extreme` | 22                | `advanced`        |
+
+-   Level names always give unique puzzles, so `generate("easy", false)` now throws. A number of givens still works with `unique = false`.
+-   `generate(42)` and other numbers keep the old behaviour: a clue count.
+
 ### Migration
 
 Rename the calls, for example `sudoku.validate_board(board)` becomes `sudoku.validateBoard(board)`. The functions take the same arguments and return the same values.

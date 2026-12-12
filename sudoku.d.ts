@@ -2,7 +2,7 @@
  * Type declarations for @acrazypie/sudoku.js.
  */
 
-/** Named difficulty levels, mapped to target clue counts. */
+/** Named difficulty levels. Each generates a puzzle of the grade in `DIFFICULTY`. */
 export type DifficultyName = "easy" | "medium" | "expert" | "master" | "extreme";
 
 /** Seed for reproducible puzzle generation. */
@@ -82,11 +82,14 @@ export interface Sudoku {
     readonly BLANK_CHAR: ".";
     readonly BLANK_BOARD: string;
     readonly MIN_GIVENS: number;
-    readonly DIFFICULTY: Readonly<Record<DifficultyName, number>>;
+    /** The grade each named difficulty level generates. */
+    readonly DIFFICULTY: Readonly<Record<DifficultyName, TargetGrade>>;
 
     /**
-     * Generate a puzzle as an 81-character string. Throws on an unknown
-     * difficulty name, a non-integer difficulty or an invalid seed.
+     * Generate a puzzle as an 81-character string. A level name gives a unique
+     * puzzle of that level's grade (see DIFFICULTY); a number gives that many
+     * givens. Throws on an unknown difficulty name, a non-integer difficulty,
+     * unique=false with a level name, or an invalid seed.
      */
     generate(
         difficulty?: DifficultyName | number,
