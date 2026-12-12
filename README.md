@@ -69,23 +69,24 @@ import { generate, solve, validateBoard } from "@acrazypie/sudoku.js";
 ```
 
 The API uses camelCase names (`validateBoard`, `generateByGrade`, …). The
-original snake_case names (`validate_board`, `generate_by_grade`, …) still work
-and refer to the same functions.
+snake_case names from 2.x (`validate_board`, `generate_by_grade`, …) were
+removed in 3.0.0; see the CHANGELOG for the migration.
 
 ### Difficulty vs grade
 
-These two settings measure different things, and they are not the same scale:
+A level name in `generate` is a **grade**: `generate("expert")` returns a unique
+puzzle whose `grade` is `"pointing"`. A number is a **clue count**:
+`generate(42)` returns a puzzle with 42 givens, whatever techniques it needs.
 
--   **`difficulty`** (`generate("expert")`) sets the **number of clues**. A puzzle
-    generated as `"expert"` targets 42 givens. It says nothing about which
-    solving techniques the puzzle needs.
+-   **`difficulty` as a level name** (`generate("expert")`) fixes the hardest
+    technique the puzzle needs. The mapping is in `DIFFICULTY`.
+-   **`difficulty` as a number** (`generate(42)`) fixes the number of clues.
 -   **`grade`** (`grade(board)`) measures how hard a puzzle is to solve
     **logically**: the hardest technique needed (naked singles, hidden singles,
     pointing, naked pairs, hidden pairs, naked triples, X-wings, or advanced).
 
-So an `"expert"` puzzle can still grade as `"naked-single"`. When the solving
-technique matters, use `generateByGrade(level)`, which returns a puzzle whose
-grade is exactly `level`.
+Use `generateByGrade(level)` when you want any grade, not just the five named
+levels.
 
 ### Solve a puzzle
 
@@ -144,20 +145,22 @@ Generate a puzzle.\
 Returns an **81-character string**.
 
 `difficulty` is either a level name or a number of givens (clues) between
-`17` and `81`:
+`17` and `81`. A level name gives a unique puzzle whose grade is the one shown:
 
-| Level     | Target givens |
-| --------- | ------------- |
-| `easy`    | 62            |
-| `medium`  | 52            |
-| `expert`  | 42            |
-| `master`  | 32            |
-| `extreme` | 22            |
+| Level     | Grade (hardest technique needed) |
+| --------- | -------------------------------- |
+| `easy`    | `naked-single`                   |
+| `medium`  | `hidden-single`                  |
+| `expert`  | `pointing`                       |
+| `master`  | `naked-pair`                     |
+| `extreme` | `advanced`                       |
 
-When `unique` is `true` (the default), a clue is only removed if the puzzle
-still has exactly one solution. Because of this, the target may not be
-reached; the puzzle then keeps more clues. Generating with `unique = false`
-reaches the target exactly, but the puzzle may have several solutions.
+For a number of givens, when `unique` is `true` (the default), a clue is only
+removed if the puzzle still has exactly one solution. Because of this, the
+target may not be reached; the puzzle then keeps more clues. Generating with
+`unique = false` reaches the target exactly, but the puzzle may have several
+solutions. Level names always give unique puzzles, so `unique = false` with a
+level name throws.
 
 `seed` is an optional number or string. The same seed, difficulty and `unique`
 flag always produce the same puzzle, so you can share puzzle IDs or build a

@@ -2,7 +2,7 @@
  * Type declarations for @acrazypie/sudoku.js.
  */
 
-/** Named difficulty levels, mapped to target clue counts. */
+/** Named difficulty levels. Each generates a puzzle of the grade in `DIFFICULTY`. */
 export type DifficultyName = "easy" | "medium" | "expert" | "master" | "extreme";
 
 /** Seed for reproducible puzzle generation. */
@@ -66,7 +66,7 @@ export interface Grade {
     steps: number;
 }
 
-/** Grades accepted by `generate_by_grade`. */
+/** Grades accepted by `generateByGrade`. */
 export type TargetGrade =
     | "naked-single"
     | "hidden-single"
@@ -82,11 +82,14 @@ export interface Sudoku {
     readonly BLANK_CHAR: ".";
     readonly BLANK_BOARD: string;
     readonly MIN_GIVENS: number;
-    readonly DIFFICULTY: Readonly<Record<DifficultyName, number>>;
+    /** The grade each named difficulty level generates. */
+    readonly DIFFICULTY: Readonly<Record<DifficultyName, TargetGrade>>;
 
     /**
-     * Generate a puzzle as an 81-character string. Throws on an unknown
-     * difficulty name, a non-integer difficulty or an invalid seed.
+     * Generate a puzzle as an 81-character string. A level name gives a unique
+     * puzzle of that level's grade (see DIFFICULTY); a number gives that many
+     * givens. Throws on an unknown difficulty name, a non-integer difficulty,
+     * unique=false with a level name, or an invalid seed.
      */
     generate(
         difficulty?: DifficultyName | number,
@@ -98,22 +101,22 @@ export interface Sudoku {
      * Generate a unique puzzle whose grade is exactly `level`. Throws if no
      * puzzle with that grade is found; try another seed.
      */
-    generate_by_grade(level: TargetGrade, seed?: Seed): string;
+    generateByGrade(level: TargetGrade, seed?: Seed): string;
 
     /** Solve a board. Returns the solution, or `false` if there is none. Throws on malformed boards or fewer than MIN_GIVENS clues. */
     solve(board: string): string | false;
 
     /** `true` if the board is well formed and has no clue conflicts, otherwise a message. */
-    validate_board(board: string): true | string;
+    validateBoard(board: string): true | string;
 
     /** `true` if the board is a complete, valid solution, otherwise a message. */
-    validate_solution(board: string): true | string;
+    validateSolution(board: string): true | string;
 
     /** Number of solutions, stopping at `limit`. Throws on malformed boards. */
-    count_solutions(board: string, limit?: number): number;
+    countSolutions(board: string, limit?: number): number;
 
     /** `true` if the board has exactly one solution. Throws on malformed boards. */
-    is_unique(board: string): boolean;
+    isUnique(board: string): boolean;
 
     /** Next logical move, `null` if none applies, or `false` if the board has no solution. */
     hint(board: string): Hint | null | false;
@@ -121,19 +124,9 @@ export interface Sudoku {
     /** Hardest single-based technique needed to solve the board. */
     grade(board: string): Grade;
 
-    board_string_to_grid(board: string): string[][];
-    board_grid_to_string(grid: string[][]): string;
-    print_board(board: string): void;
-
-    /* camelCase aliases (2.3.0): the same functions as the snake_case names above. */
-    generateByGrade: Sudoku["generate_by_grade"];
-    validateBoard: Sudoku["validate_board"];
-    validateSolution: Sudoku["validate_solution"];
-    countSolutions: Sudoku["count_solutions"];
-    isUnique: Sudoku["is_unique"];
-    boardStringToGrid: Sudoku["board_string_to_grid"];
-    boardGridToString: Sudoku["board_grid_to_string"];
-    printBoard: Sudoku["print_board"];
+    boardStringToGrid(board: string): string[][];
+    boardGridToString(grid: string[][]): string;
+    printBoard(board: string): void;
 }
 
 declare const sudoku: Sudoku;
@@ -145,17 +138,9 @@ export const BLANK_BOARD: Sudoku["BLANK_BOARD"];
 export const MIN_GIVENS: Sudoku["MIN_GIVENS"];
 export const DIFFICULTY: Sudoku["DIFFICULTY"];
 export const generate: Sudoku["generate"];
-export const generate_by_grade: Sudoku["generate_by_grade"];
 export const solve: Sudoku["solve"];
-export const validate_board: Sudoku["validate_board"];
-export const validate_solution: Sudoku["validate_solution"];
-export const count_solutions: Sudoku["count_solutions"];
-export const is_unique: Sudoku["is_unique"];
 export const hint: Sudoku["hint"];
 export const grade: Sudoku["grade"];
-export const board_string_to_grid: Sudoku["board_string_to_grid"];
-export const board_grid_to_string: Sudoku["board_grid_to_string"];
-export const print_board: Sudoku["print_board"];
 export const generateByGrade: Sudoku["generateByGrade"];
 export const validateBoard: Sudoku["validateBoard"];
 export const validateSolution: Sudoku["validateSolution"];

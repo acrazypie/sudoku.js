@@ -5,6 +5,46 @@ This project adheres to *semantic versioning*.
 
 ------------------------------------------------------------------------
 
+## 3.0.0
+
+### Removed (breaking)
+
+-   The snake_case names from 2.x are gone. Use the camelCase names instead:
+
+    | Removed (2.x)            | Use instead          |
+    | ------------------------ | -------------------- |
+    | `validate_board`         | `validateBoard`      |
+    | `validate_solution`      | `validateSolution`   |
+    | `count_solutions`        | `countSolutions`     |
+    | `is_unique`              | `isUnique`           |
+    | `generate_by_grade`      | `generateByGrade`    |
+    | `board_string_to_grid`   | `boardStringToGrid`  |
+    | `board_grid_to_string`   | `boardGridToString`  |
+    | `print_board`            | `printBoard`         |
+
+-   The same names are removed from the ES module named exports and from the TypeScript declarations.
+
+### Changed (breaking)
+
+-   Named difficulty levels generate a puzzle of a grade instead of a number of clues. `DIFFICULTY` maps each name to its grade:
+
+    | Level     | 2.x target givens | 3.0.0 grade       |
+    | --------- | ----------------- | ----------------- |
+    | `easy`    | 62                | `naked-single`    |
+    | `medium`  | 52                | `hidden-single`   |
+    | `expert`  | 42                | `pointing`        |
+    | `master`  | 32                | `naked-pair`      |
+    | `extreme` | 22                | `advanced`        |
+
+-   Level names always give unique puzzles, so `generate("easy", false)` now throws. A number of givens still works with `unique = false`.
+-   `generate(42)` and other numbers keep the old behaviour: a clue count.
+
+### Migration
+
+Rename the calls, for example `sudoku.validate_board(board)` becomes `sudoku.validateBoard(board)`. The functions take the same arguments and return the same values.
+
+------------------------------------------------------------------------
+
 ## 2.4.0
 
 ### Added

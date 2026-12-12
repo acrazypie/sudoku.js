@@ -37,13 +37,13 @@
     const ALL_DIGITS_MASK = 0b1111111110; // bit d (1..9) set = digit d allowed
     const MAX_GENERATION_ATTEMPTS = 300;
 
-    // Number of givens for each named difficulty level.
+    // Grade each named difficulty level generates (see generateByGrade).
     const DIFFICULTY = Object.freeze({
-        easy: 62,
-        medium: 52,
-        expert: 42,
-        master: 32,
-        extreme: 22,
+        easy: "naked-single",
+        medium: "hidden-single",
+        expert: "pointing",
+        master: "naked-pair",
+        extreme: "advanced",
     });
 
     // Grade levels, ordered from easiest to hardest.
@@ -264,7 +264,7 @@
      * not contradict each other (no digit repeated in a row, column or box).
      * Returns `true` if valid, otherwise a string describing the problem.
      */
-    sudoku.validate_board = function (board) {
+    sudoku.validateBoard = function (board) {
         if (typeof board !== "string") return "Board must be a string.";
         if (board.length === 0) return "Empty board";
         if (board.length !== SIZE) {
@@ -315,8 +315,8 @@
      * and no row, column or box repeats a digit.
      * Returns `true` if valid, otherwise a string describing the problem.
      */
-    sudoku.validate_solution = function (board) {
-        const report = sudoku.validate_board(board);
+    sudoku.validateSolution = function (board) {
+        const report = sudoku.validateBoard(board);
         if (report !== true) return report;
         for (let i = 0; i < SIZE; i++) {
             if (isBlank(board[i])) {
@@ -327,14 +327,14 @@
     };
 
     function assertValid(board) {
-        const report = sudoku.validate_board(board);
+        const report = sudoku.validateBoard(board);
         if (report !== true) throw new Error(report);
     }
 
     /**
      * Count the solutions of `board`, stopping early once `limit` is reached.
      */
-    sudoku.count_solutions = function (board, limit = 2) {
+    sudoku.countSolutions = function (board, limit = 2) {
         assertValid(board);
         return search(parse(board), limit, null).count;
     };
@@ -342,8 +342,8 @@
     /**
      * True if `board` has exactly one solution.
      */
-    sudoku.is_unique = function (board) {
-        return sudoku.count_solutions(board, 2) === 1;
+    sudoku.isUnique = function (board) {
+        return sudoku.countSolutions(board, 2) === 1;
     };
 
     /**
@@ -368,18 +368,18 @@
     /**
      * Generate a puzzle.
      *
-     * @param {string|number} [difficulty="easy"] one of the DIFFICULTY names
-     *        (easy, medium, expert, master, extreme) or a number of givens
-     *        between MIN_GIVENS and 81.
-     * @param {boolean} [unique=true] when true, every removed clue must keep
-     *        the puzzle's solution unique. The target number of givens may then
-     *        not be reachable, in which case the puzzle keeps more clues.
+     * @param {string|number} [difficulty="easy"] a level name (easy, medium,
+     *        expert, master, extreme), which generates a puzzle of the grade
+     *        in DIFFICULTY, or a number of givens between MIN_GIVENS and 81.
+     * @param {boolean} [unique=true] for a number of givens: when true, every
+     *        removed clue must keep the puzzle's solution unique, so the target
+     *        may not be reachable. Level names always give unique puzzles, so
+     *        unique=false with a level name throws.
      * @param {number|string} [seed] optional seed. The same seed, difficulty and
      *        unique flag always produce the same puzzle. Omit it for a random puzzle.
      * @returns {string} an 81-character puzzle string
      */
     sudoku.generate = function (difficulty = "easy", unique = true, seed) {
-        let target;
         if (typeof difficulty === "string") {
             if (!Object.prototype.hasOwnProperty.call(DIFFICULTY, difficulty)) {
                 throw new Error(
@@ -390,14 +390,19 @@
                         ", or a number of givens."
                 );
             }
-            target = DIFFICULTY[difficulty];
-        } else if (Number.isInteger(difficulty)) {
-            target = difficulty;
-        } else {
+            if (!unique) {
+                throw new TypeError(
+                    "unique=false is only supported with a number of givens, not a level name."
+                );
+            }
+            return generateGraded(DIFFICULTY[difficulty], seed);
+        }
+        if (!Number.isInteger(difficulty)) {
             throw new TypeError(
                 "Difficulty must be a level name or an integer number of givens."
             );
         }
+        let target = difficulty;
         target = Math.min(SIZE, Math.max(MIN_GIVENS, target));
 
         const rng = makeRng(seed);
@@ -436,7 +441,12 @@
      * @param {number|string} [seed] optional seed, as for generate()
      * @returns {string} an 81-character puzzle string
      */
-    sudoku.generate_by_grade = function (level, seed) {
+    sudoku.generateByGrade = function (level, seed) {
+        return generateGraded(level, seed);
+    };
+
+    // Shared by generateByGrade and the named levels of generate().
+    function generateGraded(level, seed) {
         const limit = GRADE_RANK[level];
         if (typeof limit !== "number" || level === "trivial") {
             throw new Error(
@@ -468,7 +478,7 @@
         throw new Error(
             "Could not generate a '" + level + "' puzzle. Try another seed."
         );
-    };
+    }
 
     // -------------------------
     // Logical steps: candidate elimination and placement
@@ -833,7 +843,7 @@
     // -------------------------
     // Conversions and printing
     // -------------------------
-    sudoku.board_string_to_grid = function (board) {
+    sudoku.boardStringToGrid = function (board) {
         /* Convert a board string into a 9x9 array of characters */
         const rows = [];
         for (let r = 0; r < 9; r++) {
@@ -842,7 +852,7 @@
         return rows;
     };
 
-    sudoku.board_grid_to_string = function (grid) {
+    sudoku.boardGridToString = function (grid) {
         /* Convert a 9x9 array of characters into a board string */
         let s = "";
         for (let r = 0; r < 9; r++) {
@@ -851,7 +861,7 @@
         return s;
     };
 
-    sudoku.print_board = function (board) {
+    sudoku.printBoard = function (board) {
         /* Print a board to the console, with box separators */
         assertValid(board);
         let out = "";
@@ -863,16 +873,6 @@
         }
         console.log(out);
     };
-
-    // camelCase aliases (2.3.0). Each is the same function as its snake_case name.
-    sudoku.generateByGrade = sudoku.generate_by_grade;
-    sudoku.validateBoard = sudoku.validate_board;
-    sudoku.validateSolution = sudoku.validate_solution;
-    sudoku.countSolutions = sudoku.count_solutions;
-    sudoku.isUnique = sudoku.is_unique;
-    sudoku.boardStringToGrid = sudoku.board_string_to_grid;
-    sudoku.boardGridToString = sudoku.board_grid_to_string;
-    sudoku.printBoard = sudoku.print_board;
 
     return Object.freeze(sudoku);
 });
